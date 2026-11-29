@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Byla: Laiko dulkės</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a cosy, cheeky noir date-night game for Šarūnas and Austėja
+   IDEA a Klaipėda detective agency case: rooms to walk through, a case binder to leaf through
+   PICTURE rainy shop front on the start screen; in play, illustrated rooms with hotspots and paper evidence
+   COLOUR plum-black night ground, manila paper, evidence red; fixed palette in both themes
+   TYPE Oswald for case titles, IBM Plex Mono for typed evidence, IBM Plex Sans for controls
+   LAYOUT one column: sticky case bar, chapter tabs, brief, room or binder, code entry; wider stage on PC */
+:root{color-scheme:dark;--bg:#17111a;--panel:#221a26;--line:#3b2e42;--ink:#f1e9dc;--mute:#bcaec4;--paper:#efe4cc;--pink:#2b2320;--red:#d93a2f;--good:#9fd3a6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,8vw,52px)}
+h2{font-size:clamp(28px,6vw,38px)}
+h3{font-size:20px;font-weight:500}
+p{margin:.5em 0}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(16px,4vw)}
+.scene{position:relative;height:clamp(220px,46vw,360px);background:#120d15;overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.intro{padding-top:24px;padding-bottom:40px}
+.lead{color:var(--mute);font-size:17px;max-width:62ch}
+.step{margin-top:28px}
+.step h3{font-size:22px;font-weight:700}
+.step .note{color:var(--mute);font-size:14px;margin:4px 0 0}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:12px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px 16px;min-height:44px}
+.opt b{display:block;font:700 22px/1.1 Oswald,sans-serif}
+.opt span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.opt[aria-pressed=true]{border-color:var(--paper);background:#33283a}
+.opt[aria-pressed=true] b::after{content:" ✓";color:var(--good)}
+.opt:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tag{display:inline-block;background:var(--red);color:#fff;font:600 13px/1 "IBM Plex Sans",sans-serif;padding:6px 9px;border-radius:4px;margin-bottom:10px}
+.btn{min-height:48px;padding:10px 18px;border-radius:8px;border:0;background:var(--red);color:#fff;font:600 16px "IBM Plex Sans",sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.btn.paper{background:var(--paper);color:var(--pink)}
+.btn:disabled{opacity:.4;cursor:default}
+.start{width:100%;margin-top:22px;font-size:18px;min-height:56px}
+.check{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.check .btn{min-height:44px;font-size:14px;flex:1 1 120px}
+.bar{position:sticky;top:0;z-index:5;background:#120d15ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.bar .case{font-family:Oswald,sans-serif;font-size:18px;font-weight:500;flex:1}
+.chip{font-size:13px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.me{background:var(--red);border-color:var(--red);color:#fff}
+.timer{font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace}
+.tgs{display:inline-flex;gap:8px}
+.tg{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer}
+.tg svg{width:18px;height:18px}
+.tg[aria-pressed=true]{background:var(--paper);color:var(--pink);border-color:var(--paper)}
+.tg.na{opacity:.5}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px}
+.tabs button{flex:none;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+.tabs button[aria-current=true]{background:var(--paper);color:var(--pink);border-color:var(--paper)}
+.tabs button:disabled{opacity:.35;cursor:default}
+.brief{margin:18px 0 6px}
+.brief .lead{margin-top:10px}
+.brief .mine{color:var(--paper);font-weight:600;margin-top:8px}
+.listen{margin-top:10px;min-height:40px;font-size:14px;padding:6px 14px}
+.paper{background:var(--paper);color:var(--pink);border-radius:6px;padding:16px;font:14.5px/1.6 "IBM Plex Mono",ui-monospace,monospace;box-shadow:0 3px 0 #0007}
+.paper h3{font-family:"IBM Plex Sans",sans-serif;font-weight:600;font-size:17px;margin-bottom:6px}
+.paper .small{font-size:13px;opacity:.8}
+.paper svg{width:100%;height:auto;display:block;margin:6px 0}
+.paper table{border-collapse:collapse;width:100%;font-size:14px}
+.paper td,.paper th{text-align:left;padding:5px 6px;border-bottom:1px solid #2b232033;vertical-align:top}
+.paper td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+.grid5{border-collapse:collapse;margin:8px auto;font-size:18px}
+.grid5 td,.grid5 th{width:44px;height:40px;text-align:center;border:1px solid #2b232055;padding:0}
+.grid5 th{background:#2b232014;font-size:14px}
+.cipher{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.cipher span{border:1.5px solid var(--pink);border-radius:4px;padding:6px 9px;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.cipher i{width:18px}
+.margin{border-left:3px solid var(--red);padding-left:10px;font-style:italic}
+.clocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.clock{background:#2b2320;border-radius:8px;padding:12px;color:var(--paper);text-align:center}
+.clock svg{max-width:230px;margin:0 auto}
+.clock b{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:14px;font-weight:600}
+.sus div{border-top:1px dashed #2b232066;padding:10px 0}
+.sus div:first-child{border-top:0;padding-top:0}
+.dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:10px 0}
+.dict div{border:1px solid #2b232044;border-radius:6px;text-align:center;padding:6px 4px;color:#2b2320}
+.dict b{display:block;font:700 18px Oswald,sans-serif}
+.lock{background:linear-gradient(#d9b45a,#a8812f);border-radius:18px 18px 12px 12px;padding:16px 8px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,76px));justify-content:center;gap:clamp(5px,2vw,14px);color:#2b2320;box-shadow:inset 0 -6px 0 #0002}
+.lock div{background:#f3e3b5;border-radius:8px;padding:4px;text-align:center;font:600 13px "IBM Plex Sans",sans-serif}
+.rooms{display:flex;gap:6px;overflow-x:auto;margin:16px 0 10px}
+.rooms button{flex:none;position:relative;min-height:42px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+.rooms button[aria-current=true]{background:var(--paper);color:var(--pink);border-color:var(--paper)}
+.rooms button.hot::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.room{position:relative;aspect-ratio:400/250;border-radius:12px;overflow:hidden;background:#120d15;max-width:900px;animation:fade .35s}
+.room>svg{position:absolute;inset:0;width:100%;height:100%}
+.hs{position:absolute;border:2px solid #efe4cc44;border-radius:10px;background:#efe4cc0d;cursor:pointer;padding:0;display:flex;align-items:flex-end;justify-content:center}
+.hs span{background:#120d15e6;color:var(--paper);font:600 12px "IBM Plex Sans",sans-serif;padding:2px 7px;border-radius:99px;margin-bottom:3px;white-space:nowrap;pointer-events:none}
+.hs:hover,.hs:focus-visible{background:#efe4cc26}
+.hs.new{border-color:var(--red);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #d93a2f44}}
+.roomhint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.found{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.found button{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:500 14px "IBM Plex Sans",sans-serif}
+.r3{position:relative;height:clamp(320px,56vh,560px);border-radius:12px;overflow:hidden;background:#0b080d;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;max-width:980px;animation:fade .35s}
+.r3:active{cursor:grabbing}
+.cam{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.w3{position:absolute;left:-400px;top:-200px;width:800px;height:400px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.w3>svg{position:absolute;inset:0;width:100%;height:100%}
+.f3{position:absolute;left:-400px;top:-400px;width:800px;height:800px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-image:repeating-linear-gradient(0deg,#0000004d 0 3px,transparent 3px 48px)}
+.f3 i{position:absolute;left:200px;top:240px;width:400px;height:300px;border-radius:50%;opacity:.55}
+.c3{background-image:none}
+.c3 b{position:absolute;inset:0;background-image:radial-gradient(circle at 20% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 70% 20%,#fff 0 2px,transparent 3px),radial-gradient(circle at 45% 70%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 85% 65%,#fff 0 2px,transparent 3px),radial-gradient(circle at 30% 85%,#fff 0 1.5px,transparent 2.5px);opacity:.7}
+.kelis3{position:absolute;left:-60px;top:-45px;width:120px;height:90px;padding:0;border:0;background:none;cursor:pointer;transform:translate3d(-110px,150px,-330px) rotateY(calc(var(--yaw,0) * -1deg))}
+.kelis3 svg{width:100%;height:100%}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,#0009 100%)}
+.r3 .hs{border-width:3px;border-radius:14px}
+.hs.secret,.r3 .hs.secret{border-color:transparent;background:transparent}
+.hs.secret span{display:none}
+.swapnote{background:var(--paper);color:var(--pink);border-radius:8px;padding:10px 14px;font-weight:600;margin-top:10px;display:inline-block}
+.r3 .hs span{font-size:20px;padding:3px 12px;margin-bottom:8px}
+.r3nav{display:flex;gap:8px;margin-top:10px;max-width:980px}
+.r3nav .btn{flex:1;min-height:44px;font-size:14px;padding:8px 10px}
+.rooms .vt{margin-left:auto;border-style:dashed}
+.smoke{animation:smoke 3.5s ease-in-out infinite alternate}
+@keyframes smoke{to{transform:translate(-6px,-8px);opacity:.75}}
+.tail{transform-box:fill-box;transform-origin:right bottom;animation:wag .5s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.binder{max-width:760px;margin:16px 0}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;color:var(--mute);font-size:14px}
+.pagewrap{perspective:1400px}
+.page{transform-origin:left center;min-height:220px;touch-action:pan-y}
+.page.fn{animation:fn .45s ease-out}
+.page.fp{animation:fp .45s ease-out}
+@keyframes fn{from{transform:rotateY(-75deg);opacity:.2}}
+@keyframes fp{from{transform:rotateY(75deg);opacity:.2}}
+.bnav{display:flex;gap:8px;margin-top:10px;align-items:center}
+.bnav .btn{flex:1}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--paper)}
+.solve{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:20px 0}
+.solve label{display:block;font-weight:600;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 180px;font:600 18px "IBM Plex Mono",monospace;padding:10px 12px;min-height:48px;border-radius:8px;border:1px solid var(--line);background:#120d15;color:var(--ink);letter-spacing:.06em}
+.msg{min-height:1.5em;margin-top:10px}
+.msg.bad{color:#ff9a8f}
+.accuse{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.accuse .btn{background:var(--paper);color:var(--pink);text-align:left}
+.hints{margin:10px 0 0}
+.hints .btn{width:100%;min-height:44px;font-size:14px}
+.hint{background:#120d15;border-left:3px solid var(--paper);padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;color:var(--mute)}
+.solved{background:var(--paper);color:var(--pink);border-radius:12px;padding:16px;margin:20px 0}
+.solved h3{font-weight:700;font-size:22px}
+.notes{margin:18px 0}
+.notes summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+.notes textarea{width:100%;min-height:120px;font:15px/1.5 "IBM Plex Mono",monospace;background:#120d15;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.end{padding:4px 0}
+.end .stats{display:flex;gap:24px;flex-wrap:wrap;margin:16px 0}
+.end .stats div{font-family:Oswald,sans-serif;font-size:40px;line-height:1}
+.end .stats small{display:block;font:14px "IBM Plex Sans",sans-serif;color:var(--mute);margin-top:4px}
+.solved .stats small{color:#5a4a44}
+.rank{font:700 clamp(26px,7vw,36px)/1.1 Oswald,sans-serif;margin:6px 0 12px}
+.cert{background:var(--paper);color:var(--pink);border-radius:10px;padding:22px;border:6px double #2b2320;margin:20px 0;position:relative}
+.cert h3{font:700 28px/1.1 Oswald,sans-serif;text-align:center}
+.cert .sub{text-align:center;font-size:14px;margin-top:4px}
+.cert p{font:15px/1.65 "IBM Plex Mono",monospace}
+.cert .sig{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px;font:600 14px "IBM Plex Sans",sans-serif}
+.cert svg{width:64px;height:64px}
+.foot{padding:24px 0 48px;color:var(--mute);font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#sheet{position:fixed;inset:0;z-index:15;background:#0b080dd9;display:none;overflow-y:auto;padding:24px 14px 40px}
+#sheet.open{display:block;animation:fade .25s}
+#sheet .in{max-width:760px;margin:0 auto}
+#sheet .close{width:100%;margin-top:12px}
+#cine{position:fixed;inset:0;z-index:20;background:#0b080dee;display:none;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 16px 32px}
+#cine.open{display:block;animation:fade .4s}
+@keyframes fade{from{opacity:0}}
+.cv{max-width:480px;margin:0 auto;text-align:center}
+.cv .pic{height:min(40vh,280px);display:grid;place-items:center;margin-bottom:18px}
+.cv .pic svg{height:100%;width:auto;max-width:100%}
+.cv h2{margin-bottom:10px}
+.cv .tx{color:var(--mute);font-size:17px;min-height:5em;text-align:left}
+.cv .row{justify-content:center;margin-top:18px}
+.cv .pick{text-align:left}
+.door{transform-box:fill-box;transform-origin:left center;animation:swing 1s 1.9s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes swing{to{transform:scaleX(.06) skewY(-10deg)}}
+.dial{transform-box:fill-box;transform-origin:center;animation:dial 1.8s ease-in-out forwards}
+@keyframes dial{25%{transform:rotate(-260deg)}55%{transform:rotate(-80deg)}80%,100%{transform:rotate(-170deg)}}
+.scr{font:600 clamp(26px,8vw,40px)/1.2 "IBM Plex Mono",monospace;color:var(--paper);letter-spacing:.04em;word-break:break-word}
+.mag{animation:mag 1.8s .3s cubic-bezier(.5,0,.2,1) both}
+@keyframes mag{from{transform:translate(40px,40px)}to{transform:translate(154px,159px)}}
+.pulse .four{animation:red .6s 2s forwards}
+@keyframes red{to{fill:#d93a2f;font-weight:700}}
+.folder{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{transform:translateY(60px) rotate(6deg);opacity:0}}
+.stamp{display:inline-block;border:5px solid var(--red);color:var(--red);font:700 clamp(34px,10vw,52px)/1 Oswald,sans-serif;padding:14px 20px;border-radius:8px;transform:rotate(-8deg);animation:stamp .45s .2s cubic-bezier(.5,0,.8,1) both}
+@keyframes stamp{from{transform:rotate(-8deg) scale(3);opacity:0}}
+.shackle{animation:up .45s 1s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes up{to{transform:translateY(-18px)}}
+.heart{transform-box:fill-box;transform-origin:center;animation:beat 1.1s ease-in-out infinite}
+@keyframes beat{15%{transform:scale(1.12)}30%{transform:scale(1)}45%{transform:scale(1.08)}}
+.rain{animation:fall .9s linear infinite}
+@keyframes fall{to{transform:translate(-60px,240px)}}
+.glow{animation:glow 5s ease-in-out infinite}
+@keyframes glow{0%,100%,46%,50%,54%{opacity:1}48%{opacity:.7}52%{opacity:.82}}
+.sec{animation:spin 60s steps(60) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pad{display:block;width:100%;height:190px;border-radius:16px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:700 34px Oswald,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;margin-top:14px}
+.pad.wait{background:#2b2320}
+.pad.go{background:var(--red);color:#fff;border-color:var(--red)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;width:max-content;max-width:min(92vw,460px);background:var(--paper);color:var(--pink);padding:12px 16px;border-radius:10px;font-size:15px;display:none;box-shadow:0 6px 20px #0009}
+#toast.on{display:block;animation:fade .3s}
+#dark{position:fixed;inset:0;z-index:25;pointer-events:none;display:none;background:radial-gradient(circle at var(--x,50%) var(--y,45%),transparent 0,transparent 70px,#000e 120px,#000 220px)}
+#dark.on{display:block}
+@media(max-width:600px){.bar .case,.bar .alias,.tg span{display:none}.tg{padding:4px 9px}.paper{font-size:14px}.paper td,.paper th{padding:4px 3px}.hs span{font-size:11px;padding:1px 5px}}
+@media(prefers-reduced-motion:reduce){.smoke,.rain,.glow,.sec,.shake,.door,.dial,.mag,.folder,.stamp,.shackle,.heart,.tail,.hs.new,.page.fn,.page.fp,#cine.open,.room,.pulse .four{animation:none}.door{transform:scaleX(.06) skewY(-10deg)}.mag{transform:translate(154px,159px)}.shackle{transform:translateY(-18px)}.pulse .four{fill:#d93a2f}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Įkaltis"></div>
+<div id="cine" role="dialog" aria-modal="true" aria-label="Scena"></div>
+<div id="toast" role="status"></div>
+<div id="dark" aria-hidden="true"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='laikoDulkes.v3';
+const app=$('app');
+const NM={S:{v:'Šarūnas',s:'Šarūnai',n:'Šarūnui',k:'Šarūno',g:'jis'},A:{v:'Austėja',s:'Austėja',n:'Austėjai',k:'Austėjos',g:'ji'}};
+const ALIAS={S:['Komisaras Volvo V50','Inspektorius Haris','Agentas Saugus Vairuotojas','Detektyvas Burtininkas','Seržantas Cepelinas'],A:['Agentė Kelio Mylėtoja','Detektyvė BMW','Inspektorė Edvardo Gerbėja','Komisarė Edvardo Kaimynė','Agentė Greitoji Juosta']};
+const MODES={short:{n:'Greita byla',d:'≈ 20 min',t:'3 skyriai ir viena dvikova. Tik esmė.',list:['safe','vit','final'],duels:['safe'],quiz:false},
+std:{n:'Klasikinis vakaras',d:'≈ 40 min',t:'5 skyriai ir viena dvikova.',list:['safe','lock','cipher','vit','final'],duels:['cipher'],quiz:false},
+long:{n:'Ilgas vakaras',d:'≈ 60 min',t:'5 skyriai, dvi dvikovos ir bonusas: byla apie jus du.',list:['safe','lock','cipher','vit','final'],duels:['cipher','vit'],quiz:true}};
+let S;
+const fresh=()=>({swap:true,mimosa:false,bonus:0,v3:true,me:null,mode:null,role:null,alias:'',stage:0,view:0,start:0,end:0,hints:{},mist:0,done:false,confirm:false,found:[],room:'office',notes:'',quizDone:false});
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=fresh()}
+try{if(window.claude?.hot?.data?.role)S=Object.assign(fresh(),window.claude.hot.data)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
+const H={me:null,mode:null,role:null,view:'3d',swap:'yes'};
+const ME=()=>NM[S.me||'S'],PA=()=>NM[S.me==='A'?'S':'A'];
+const L=()=>MODES[S.mode||'std'].list;
+const roleAt=i=>S.swap&&i%2?(S.role==='A'?'B':'A'):S.role;
+const RN=r=>r==='A'?'Archyvas':'Įvykio vieta';
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const mmss=ms=>{const t=Math.max(0,Math.floor(ms/1000));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const plain=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+
+/* ---------- pictures ---------- */
+const rainLines=(n,x0,x1,y0,y1,seed)=>{let s=seed,r='';const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0);r+=`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x-4).toFixed(1)}" y2="${(y+16).toFixed(1)}"/>`}return r};
+const scene=()=>{const r=rainLines(70,-10,410,0,240,7);
+const clk=(x,y,rr)=>`<circle cx="${x}" cy="${y}" r="${rr}" fill="#3a2620"/><circle cx="${x}" cy="${y}" r="${rr*.72}" fill="#f6e3b8" opacity=".55"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y-rr*.55}" stroke="#3a2620" stroke-width="2.5"/><line x1="${x}" y1="${y}" x2="${x+rr*.4}" y2="${y+rr*.15}" stroke="#3a2620" stroke-width="2.5"/>`;
+return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-label="Lietinga naktis prie antikvariato „Laiko dulkės“ Klaipėdoje">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2036"/><stop offset="1" stop-color="#17111a"/></linearGradient>
+<linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dfae"/><stop offset="1" stop-color="#c98a4c"/></linearGradient></defs>
+<rect width="400" height="240" fill="url(#sky)"/><rect x="20" y="20" width="360" height="200" fill="#2a1f2c"/><rect x="20" y="20" width="360" height="6" fill="#3b2e42"/>
+<rect x="88" y="34" width="224" height="34" rx="3" fill="#120d15" stroke="#efe4cc" stroke-width="1.5"/><text x="200" y="58" text-anchor="middle" font-family="Oswald,sans-serif" font-size="20" font-weight="700" fill="#efe4cc">LAIKO DULKĖS</text>
+<rect class="glow" x="64" y="80" width="272" height="118" fill="url(#win)"/><path d="M64 80h272v118H64z" fill="none" stroke="#120d15" stroke-width="6"/><line x1="200" y1="80" x2="200" y2="198" stroke="#120d15" stroke-width="5"/>
+${clk(110,130,22)}${clk(160,150,14)}<path d="M232 196v-52a20 20 0 0 1 40 0v52z" fill="#3a2620"/>${clk(252,146,13)}${clk(305,128,18)}<rect x="64" y="186" width="272" height="12" fill="#3a2620"/>
+<g transform="rotate(-9 200 140)"><defs><pattern id="pt1" width="25" height="18" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="13" height="18" fill="#1d4fa3"/><rect x="13" width="13" height="18" fill="#fff"/></pattern></defs><rect x="30" y="128" width="340" height="18" fill="url(#pt1)"/><rect x="49" y="130" width="76" height="14" fill="#fff"/><text x="87" y="140" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#1d4fa3">STOP POLICIJA</text><rect x="162" y="130" width="76" height="14" fill="#fff"/><text x="200" y="140" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#1d4fa3">STOP POLICIJA</text><rect x="276" y="130" width="76" height="14" fill="#fff"/><text x="313" y="140" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9" font-weight="700" fill="#1d4fa3">STOP POLICIJA</text></g>
+<rect x="0" y="220" width="400" height="20" fill="#0e0a10"/><ellipse cx="200" cy="230" rx="120" ry="5" fill="#f7dfae" opacity=".18"/>
+<g stroke="#bcaec4" stroke-width="1" opacity=".35"><g class="rain"><g>${r}</g><g transform="translate(60 -240)">${r}</g></g></g></svg>`};
+
+const BOOKS=[{c:'#3f8f4e',n:'7',t:'SODAI'},{c:'#c8352d',n:'3',t:'KRONIKOS'},{c:'#7a4fa3',n:'6',t:'ŽVAIGŽDĖS',f:1},{c:'#2f5fb3',n:'1',t:'JŪROS'},{c:'#e07a28',n:'4',t:'MECHANIKA',f:1},{c:'#e8c33a',n:'5',t:'LAIKAS',dark:1}];
+const shelf=()=>{let x=22,g='';BOOKS.forEach((b,i)=>{const w=48,h=[172,160,182,166,176,158][i],y=200-h,cx=x+w/2,cy=y+h/2,ink=b.dark?'#2b2320':'#fff';
+g+=`<g transform="rotate(${b.f?180:0} ${cx} ${cy})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${b.c}"/><rect x="${x}" y="${y+8}" width="${w}" height="4" fill="#0003"/><rect x="${x}" y="${y+h-14}" width="${w}" height="4" fill="#0003"/><circle cx="${cx}" cy="${y+32}" r="15" fill="#f6ecd6"/><text x="${cx}" y="${y+40}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="22" font-weight="700" fill="#2b2320">${b.n}</text><text transform="translate(${cx+5} ${y+58}) rotate(90)" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="${ink}">${b.t}</text><circle cx="${cx}" cy="${y+h-26}" r="4" fill="${ink}" opacity=".8"/></g>`;x+=w+8});
+return `<svg viewBox="0 0 360 214" role="img" aria-label="Knygų lentyna"><rect width="360" height="214" fill="#3a2620"/><rect x="10" y="10" width="340" height="190" fill="#2b1c17"/>${g}<rect y="200" width="360" height="14" fill="#6b4630"/></svg>`};
+const rainbow=()=>{let a='';['#c8352d','#e07a28','#e8c33a','#3f8f4e','#2f5fb3','#7a4fa3'].forEach((c,i)=>{const r=128-i*15;a+=`<path d="M${150-r} 150A${r} ${r} 0 0 1 ${150+r} 150" fill="none" stroke="${c}" stroke-width="13"/>`});return `<svg viewBox="0 0 300 160" role="img" aria-label="Pieštukais nupiešta vaivorykštė">${a}</svg>`};
+const CL={'112':{m:'Junghans',sh:'round',d:'#fbfaf5',num:'ar',h:'#1b1b1b',t:[3,40]},'205':{m:'Kienzle',sh:'sq',d:'#ead7aa',num:'ar',h:'#c9a23c',t:[10,10]},'318':{m:'Gustav Becker',sh:'arch',d:'#ead7aa',num:'IV',h:'#c9a23c',t:[9,15]},'427':{m:'Lenzkirch',sh:'arch',d:'#fbfaf5',num:'IIII',h:'#1b1b1b',t:[6,25],stop:1},'536':{m:'Pavel Bure',sh:'round',d:'#ead7aa',num:'IIII',h:'#1b1b1b',t:[12,50]}};
+const clockSVG=(c,extra='')=>{const arch=c.sh==='arch',H2=arch?236:210,cy=arch?128:105;let body;
+if(c.sh==='round')body='<circle cx="100" cy="105" r="96" fill="#6b3f22"/><circle cx="100" cy="105" r="88" fill="#8a5530"/>';
+else if(c.sh==='sq')body='<rect x="4" y="9" width="192" height="192" rx="8" fill="#6b3f22"/><rect x="12" y="17" width="176" height="176" rx="4" fill="#8a5530"/>';
+else body='<path d="M8 232V122A92 92 0 0 1 192 122V232Z" fill="#6b3f22"/><path d="M16 226V124A84 84 0 0 1 184 124V226Z" fill="#8a5530"/>';
+const R=['I','II','III',c.num==='IV'?'IV':'IIII','V','VI','VII','VIII','IX','X','XI','XII'];let n='';
+for(let i=1;i<=12;i++){const a=(i*30-90)*Math.PI/180,x=100+62*Math.cos(a),y=cy+62*Math.sin(a)+4;
+n+=c.num==='ar'?`<text x="${x.toFixed(1)}" y="${(y+1).toFixed(1)}" text-anchor="middle" font-size="15" font-family="Georgia,serif">${i}</text>`:`<text ${i===4?'class="four" ':''}x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="11.5" letter-spacing="-.6" font-family="Georgia,serif">${R[i-1]}</text>`}
+const [hh,mm]=c.t,ha=((hh%12)+mm/60)*30*Math.PI/180,ma=mm*6*Math.PI/180;
+const hand=(a,l,w)=>`<line x1="100" y1="${cy}" x2="${(100+l*Math.sin(a)).toFixed(1)}" y2="${(cy-l*Math.cos(a)).toFixed(1)}" stroke="${c.h}" stroke-width="${w}" stroke-linecap="round"/>`;
+return `<svg viewBox="0 0 200 ${H2}" role="img" aria-label="Laikrodis ${c.m}">${body}<circle cx="100" cy="${cy}" r="78" fill="${c.d}" stroke="#2b2320" stroke-width="2"/><g fill="#2b2320">${n}</g>${hand(ha,38,5)}${hand(ma,56,3)}${c.stop?'':`<line class="sec" style="transform-origin:100px ${cy}px;animation-delay:-${(c.t[1]*7)%60}s" x1="100" y1="${cy+10}" x2="100" y2="${cy-64}" stroke="#a3261f" stroke-width="1.3"/>`}<circle cx="100" cy="${cy}" r="4.5" fill="${c.h}" stroke="#2b2320"/>${extra}</svg>`};
+const GL={P:['sp',1,0],R:['sp',1,1],S:['sp',0,0],I:['tr',1,0],T:['tr',1,1],U:['tr',2,0],C:['zz',3,0],M:['zz',4,0],E:['zz',3,1],A:['mu',0,0],O:['mu',1,0],K:['mu',0,1]};
+const glyph=(k,sz,bg,pos='')=>{const [t,a,f]=GL[k];let g='',tr='';
+if(t==='sp'){const p=[];for(let s=0;s<=10;s+=.25){const r=1.5+s*1.6;p.push((24+r*Math.cos(s)).toFixed(1)+','+(24+r*Math.sin(s)).toFixed(1))}g=`<polyline points="${p.join(' ')}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`+(a?'<circle cx="40" cy="8" r="3.5" fill="currentColor"/>':'');if(f)tr='scale(-1 1) translate(-48 0)'}
+else if(t==='tr'){g='<path d="M24 7L42 40H6Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'+(a===1?'<circle cx="24" cy="29" r="3.5" fill="currentColor"/>':'<circle cx="19" cy="31" r="3" fill="currentColor"/><circle cx="29" cy="31" r="3" fill="currentColor"/>');if(f)tr='rotate(180 24 24)'}
+else if(t==='zz'){const p=[];for(let i=0;i<=a*2;i++)p.push((6+i*36/(a*2)).toFixed(1)+','+(i%2?12:36));g=`<polyline points="${p.join(' ')}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;if(f)tr='rotate(180 24 24)'}
+else{g='<path d="M7 27A17 15 0 0 1 41 27Z" fill="currentColor"/><rect x="19" y="27" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="3"/>'+(a?`<circle cx="16" cy="21" r="2.6" fill="${bg}"/><circle cx="25" cy="16" r="2.6" fill="${bg}"/><circle cx="33" cy="22" r="2.6" fill="${bg}"/>`:'');if(f)tr='rotate(180 24 24)'}
+return `<svg ${pos} viewBox="0 0 48 48" width="${sz}" height="${sz}" aria-hidden="true"><g transform="${tr}">${g}</g></svg>`};
+const dog=()=>`<g transform="translate(20 190)"><path class="tail" d="M12 28q-10 -6 -7 -17" stroke="#b07a45" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="21" ry="12" fill="#b07a45"/><rect x="14" y="36" width="6" height="13" rx="2" fill="#8a5a32"/><rect x="38" y="36" width="6" height="13" rx="2" fill="#8a5a32"/><circle cx="51" cy="17" r="11" fill="#b07a45"/><path d="M46 9l3 -9 6 9z" fill="#7a4f2a"/><rect x="44" y="24" width="12" height="4" rx="2" fill="#d93a2f"/><circle cx="55" cy="15" r="1.9" fill="#120d15"/><ellipse cx="61" cy="20" rx="2.6" ry="2" fill="#120d15"/></g>`;
+const wall=(c,f)=>`<rect width="400" height="178" fill="${c}"/>${Array.from({length:20},(_,i)=>`<line x1="${i*20+10}" y1="0" x2="${i*20+10}" y2="175" stroke="#fff" stroke-width="1" opacity=".035"/>`).join('')}<rect y="175" width="400" height="75" fill="${f}"/>${Array.from({length:4},(_,i)=>`<line x1="0" y1="${190+i*16}" x2="400" y2="${190+i*16}" stroke="#000" opacity=".25"/>`).join('')}`;
+const RD={
+shop:()=>`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-label="Parduotuvės salė">${wall('#33222e','#2a1b17')}
+<rect x="300" y="30" width="80" height="90" fill="#1d2b3a"/><g stroke="#bcaec4" opacity=".4">${rainLines(16,304,376,32,104,11)}</g><path d="M300 30h80v90h-80zM340 30v90M300 75h80" fill="none" stroke="#120d15" stroke-width="5"/>
+<line x1="200" y1="0" x2="200" y2="22" stroke="#120d15" stroke-width="2"/><path d="M186 34h28l-6 -12h-16z" fill="#2b2320"/><ellipse cx="200" cy="70" rx="70" ry="38" fill="#f7dfae" opacity=".07"/>
+<rect x="40" y="55" width="170" height="120" rx="4" fill="#6b3f22"/><rect x="48" y="63" width="154" height="96" fill="#f6e3b8" opacity=".13"/><line x1="48" y1="111" x2="202" y2="111" stroke="#6b3f22" stroke-width="4"/>
+${[[70,87],[108,87],[146,87],[184,87],[125,136]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===4?17:13}" fill="#ead7aa" stroke="#3a2620" stroke-width="3"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y-8}" stroke="#2b2320" stroke-width="2"/><line x1="${x}" y1="${y}" x2="${x+5}" y2="${y+2}" stroke="#2b2320" stroke-width="2"/>`).join('')}
+<line x1="52" y1="66" x2="80" y2="104" stroke="#fff" opacity=".12" stroke-width="5"/><rect x="40" y="165" width="170" height="10" fill="#4a2e24"/>
+<rect x="240" y="122" width="95" height="53" fill="#4a2e24"/><rect x="236" y="118" width="103" height="7" fill="#6b3f22"/><rect x="282" y="100" width="36" height="20" rx="2" fill="#2b2320"/><rect x="288" y="104" width="24" height="6" fill="#9fd3a6" opacity=".6"/>
+<g transform="rotate(-12 245 210)"><rect x="222" y="206" width="46" height="7" rx="3" fill="#c9a23c"/><rect x="262" y="202" width="8" height="15" rx="2" fill="#a8812f"/></g><path d="M276 216l7 -16 7 16z" fill="#e8c33a"/><text x="283" y="213" font-size="8" font-weight="700" text-anchor="middle" fill="#2b2320">1</text>${dog()}</svg>`,
+office:()=>`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-label="Antano kabinetas">${wall('#2e2433','#231915')}<ellipse cx="205" cy="215" rx="110" ry="22" fill="#5a2430" opacity=".6"/>
+<rect x="20" y="30" width="100" height="145" fill="#4a2e24"/><rect x="26" y="36" width="88" height="133" fill="#2b1c17"/>${[36,80,124].map(y=>[0,1,2,3,4,5,6].map(i=>`<rect x="${29+i*12}" y="${y+12+(i%3)*3}" width="10" height="${30-(i%3)*3}" fill="${['#3f8f4e','#c8352d','#7a4fa3','#2f5fb3','#e07a28','#e8c33a','#8a5530'][(i+y)%7]}"/>`).join('')).join('')}<rect x="26" y="78" width="88" height="4" fill="#4a2e24"/><rect x="26" y="122" width="88" height="4" fill="#4a2e24"/>
+<rect x="290" y="50" width="70" height="65" rx="4" fill="#5a606a"/><rect x="296" y="56" width="58" height="53" fill="none" stroke="#3b4048" stroke-width="2"/><circle cx="325" cy="82" r="14" fill="#8a919c" stroke="#2a2d33" stroke-width="3"/><rect x="346" y="76" width="6" height="12" fill="#2a2d33"/>
+<rect x="130" y="130" width="150" height="10" fill="#6b3f22"/><rect x="138" y="140" width="10" height="35" fill="#4a2e24"/><rect x="262" y="140" width="10" height="35" fill="#4a2e24"/><rect x="190" y="140" width="40" height="22" fill="#4a2e24"/>
+<rect x="152" y="117" width="32" height="13" rx="1" fill="#a3261f"/><rect x="152" y="117" width="32" height="3" fill="#7a1c17"/><rect x="234" y="120" width="32" height="10" rx="3" fill="#1b1b1b"/><path d="M232 118q18 -10 36 0" stroke="#1b1b1b" stroke-width="5" fill="none"/>
+<path d="M205 128v-22l10 -6" stroke="#c9a23c" stroke-width="2" fill="none"/><path d="M210 96l14 -4 2 10z" fill="#c9a23c"/>
+<line x1="340" y1="215" x2="340" y2="170" stroke="#c9a23c" stroke-width="3"/><ellipse cx="340" cy="216" rx="16" ry="4" fill="#c9a23c"/><path d="M318 170v-30a22 22 0 0 1 44 0v30z" fill="#120d1555" stroke="#c9a23c" stroke-width="2"/>${[326,333,340,347,354].map(x=>`<line x1="${x}" y1="${x===340?119:124}" x2="${x}" y2="170" stroke="#c9a23c" stroke-width="1"/>`).join('')}<ellipse cx="340" cy="153" rx="7" ry="10" fill="#3f8f4e"/><circle cx="340" cy="141" r="5.5" fill="#c8352d"/><path d="M345 140l5 2 -5 3z" fill="#e8c33a"/><circle cx="342" cy="139.5" r="1.2" fill="#120d15"/><g transform="translate(286 176)"><path d="M3 0h14l-2 14q-5 5 -10 0z" fill="#e8a33a" stroke="#efe4cc" stroke-width="1.2"/><rect x="9" y="15" width="2" height="12" fill="#efe4cc"/><rect x="4" y="27" width="12" height="2" fill="#efe4cc"/></g>${dog()}</svg>`,
+work:()=>`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-label="Restauravimo dirbtuvė">${wall('#2b2630','#221a16')}
+<rect x="30" y="58" width="220" height="5" fill="#6b3f22"/>${[45,80,115,150,185,220].map((x,i)=>`<rect x="${x}" y="${38+(i%2)*4}" width="18" height="${20-(i%2)*4}" rx="3" fill="#9fb6c8" opacity=".35"/><rect x="${x}" y="${36+(i%2)*4}" width="18" height="4" fill="#8a919c"/>`).join('')}
+<rect x="30" y="140" width="220" height="10" fill="#6b3f22"/><rect x="38" y="150" width="9" height="25" fill="#4a2e24"/><rect x="233" y="150" width="9" height="25" fill="#4a2e24"/>
+<circle cx="70" cy="131" r="8" fill="none" stroke="#c9a23c" stroke-width="3" stroke-dasharray="3 2"/><circle cx="92" cy="134" r="5" fill="none" stroke="#c9a23c" stroke-width="2" stroke-dasharray="2 2"/><circle cx="150" cy="128" r="12" fill="#ead7aa" stroke="#3a2620" stroke-width="2"/><rect x="206" y="122" width="16" height="18" rx="2" fill="#efe4cc"/><path d="M222 126a5 5 0 0 1 0 10" stroke="#efe4cc" stroke-width="3" fill="none"/>
+<path d="M240 140l-10 -40 -30 -8" stroke="#8a919c" stroke-width="3" fill="none"/><path d="M196 86l-12 10 16 6z" fill="#8a919c"/><ellipse cx="170" cy="128" rx="40" ry="12" fill="#f7dfae" opacity=".12"/>
+<rect x="290" y="45" width="80" height="130" fill="#3a2620"/><rect x="298" y="53" width="64" height="54" fill="#4a2e24"/><rect x="298" y="113" width="64" height="54" fill="#4a2e24"/><circle cx="302" cy="112" r="3" fill="#c9a23c"/><rect x="376" y="98" width="14" height="22" rx="2" fill="#1b1b1b"/><circle cx="383" cy="103" r="2" fill="#9fd3a6"/>${dog()}</svg>`,
+yard:()=>`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-label="Kiemas už parduotuvės"><defs><linearGradient id="ys" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241a2e"/><stop offset="1" stop-color="#17111a"/></linearGradient></defs><rect width="400" height="250" fill="url(#ys)"/>
+<rect x="0" y="20" width="210" height="160" fill="#2a1f2c"/>${[[110,52],[160,52],[110,112],[160,112],[40,112]].map(([x,y])=>`<rect x="${x}" y="${y}" width="40" height="40" fill="#1a141d"/>`).join('')}<rect x="42" y="52" width="46" height="40" fill="#f7dfae"/><circle cx="65" cy="70" r="7" fill="#3a2620"/><circle cx="59" cy="63" r="2.5" fill="#c8352d"/><circle cx="65" cy="61" r="2.5" fill="#3f8f4e"/><circle cx="71" cy="63" r="2.5" fill="#2f5fb3"/><path d="M52 92q13 -18 26 0z" fill="#3a2620"/>
+<path d="M300 180V90a45 45 0 0 1 90 0v90" fill="#120d15" stroke="#4a3a44" stroke-width="8"/>${[318,333,348,363,378].map(x=>`<line x1="${x}" y1="70" x2="${x}" y2="180" stroke="#4a3a44" stroke-width="2"/>`).join('')}
+<rect x="215" y="160" width="70" height="6" fill="#6b3f22"/><rect x="220" y="166" width="5" height="12" fill="#4a2e24"/><rect x="275" y="166" width="5" height="12" fill="#4a2e24"/><rect x="232" y="146" width="36" height="14" fill="#c9b27c" transform="rotate(-6 250 153)"/><rect x="234" y="146" width="12" height="4" fill="#d93a2f" transform="rotate(-6 250 153)"/>
+<rect y="180" width="400" height="70" fill="#1f1820"/>${Array.from({length:14},(_,i)=>`<ellipse cx="${i*30+10}" cy="${240-(i%2)*8}" rx="12" ry="4" fill="#2a2230"/>`).join('')}
+<line x1="116" y1="236" x2="116" y2="196" stroke="#efe4cc" opacity=".4" stroke-width="2"/><line x1="236" y1="236" x2="236" y2="196" stroke="#efe4cc" opacity=".4" stroke-width="2"/><line x1="300" y1="236" x2="300" y2="196" stroke="#efe4cc" opacity=".4" stroke-width="2"/><line x1="362" y1="236" x2="362" y2="196" stroke="#efe4cc" opacity=".4" stroke-width="2"/>
+<rect x="120" y="205" width="110" height="20" rx="5" fill="#6d7f8f"/><path d="M132 205l12 -14h64q8 0 10 8l2 6z" fill="#6d7f8f"/><path d="M146 203l8 -9h22v9z" fill="#9fb6c8" opacity=".6"/><rect x="180" y="194" width="30" height="9" fill="#9fb6c8" opacity=".6"/><circle cx="142" cy="226" r="8" fill="#120d15"/><circle cx="206" cy="226" r="8" fill="#120d15"/><rect x="160" y="214" width="30" height="7" fill="#efe4cc"/><text x="175" y="220" text-anchor="middle" font-size="5.5" font-weight="700" fill="#2b2320">VOLVO V50</text>
+<g transform="rotate(-5 300 215)"><rect x="248" y="208" width="104" height="18" rx="6" fill="#1f3f7a"/><path d="M270 208l14 -14h40l16 14z" fill="#1f3f7a"/><path d="M276 207l9 -9h16v9z" fill="#9fb6c8" opacity=".6"/><path d="M305 198h17l11 9h-28z" fill="#9fb6c8" opacity=".6"/><circle cx="270" cy="227" r="8" fill="#120d15"/><circle cx="332" cy="227" r="8" fill="#120d15"/><rect x="288" y="214" width="24" height="7" fill="#efe4cc"/><text x="300" y="220" text-anchor="middle" font-size="5.5" font-weight="700" fill="#2b2320">BMW</text></g><g class="smoke" fill="#e9e6ee"><circle cx="246" cy="222" r="4" opacity="0.55"/><circle cx="240" cy="216" r="6" opacity="0.45"/><circle cx="232" cy="206" r="8" opacity="0.35"/><circle cx="224" cy="192" r="11" opacity="0.25"/></g>${dog()}</svg>`};
+
+/* ---------- case data ---------- */
+const P=(h,b)=>`<div class="paper"><span class="tag">${h}</span>${b}</div>`;
+const ST={
+safe:{name:'Seifas',title:'Seifas kabinete',room:'office',
+brief:()=>'Antano kabinete – sieninis seifas su skaičių klaviatūra. Antanas kodus pamiršdavo taip dažnai, kad kartą užrakino seife savo paltą ir vaikščiojo be jo iki pavasario. Todėl kodus slėpdavo.',
+ra:'Tavo segtuve – Antano lapelis.',rb:'Eik į kabinetą ir apžiūrėk lentyną virš seifo.',
+A:()=>[P('Rasta ant stalo','<h3>Lapelis, prispaustas lempos</h3>'+rainbow()+'<p>„Seifo kodas – lentynoje.<br>Skaityk taip, kaip eina vaivorykštė.<br>Kas stovi aukštyn kojom – nesiskaito.<br>Skaitmenų – keturi.“</p><p class="small">– A. K.</p>')],
+q:'Seifo kodas',ph:'4 skaitmenys',ok:v=>v==='3571',
+hints:['Įvykio vieta tegul apibūdina kiekvieną knygą: spalvą, skaičių ir ar užrašas ne apverstas. Archyvas turi taisyklę, kaip jas skaityti.','Dvi knygos stovi aukštyn kojom – jas praleiskite. Likusias keturias išrikiuokite vaivorykštės tvarka: raudona, oranžinė, geltona, žalia, mėlyna, violetinė.','Kodas: 3571.'],
+win:()=>'<h3>Seifas atsidaro</h3><p>Viduje – užrašų knygelė, durų kodų sąrašas, trys picos kuponai ir Antano dienoraštis. '+(S.mode==='short'?'Paskutinis įrašas trumpas: „Tikrink laikrodį.“ Antanas kažką įtarė.':'Dienoraštis užrakintas mažyte spynele su keistais simboliais vietoje skaičių.')+'</p>'},
+lock:{name:'Spynelė',title:'Spynelė su simboliais',room:'office',
+brief:()=>'Antanas išsigalvojo savo slaptą abėcėlę, nes skaičius vis tiek pamiršdavo. Simboliai panašūs vienas į kitą, tad apibūdinkite juos labai tiksliai. Taip, kaip '+PA().v+' apibūdina, kur padėjo raktelius.',
+ra:'Tavo segtuve – simbolių žodynėlis.',rb:'Kabinete ant stalo guli užrakintas dienoraštis.',
+A:()=>[P('Iš seifo','<h3>Antano simbolių žodynėlis</h3><p class="small">Paraštėje: „Niekam nerodyti. Ypač Mindaugui.“</p><div class="dict">'+'SKCUPOMIREAT'.split('').map(k=>`<div>${glyph(k,48,'#efe4cc')}<b>${k}</b></div>`).join('')+'</div>')],
+q:'Slaptažodis',ph:'4 raidės',ok:v=>v==='PICA',
+hints:['Įvykio vieta apibūdina simbolius iš eilės, Archyvas ieško jų žodynėlyje. Kiekvienas simbolis – viena raidė.','Panašių simbolių yra po tris. Skaičiuokite dantukus, akis ir taškus. Tikrinkite, ar simbolis neapverstas ir ar ne veidrodinis.','PICA. Antanas tikrai mylėjo picą.'],
+win:()=>'<h3>Spynelė spragteli</h3><p>Slaptažodis – PICA. Tai paaiškina kuponus. Dienoraštis atsiveria, bet paskutinis įrašas užrašytas vien skaičiais.</p>'},
+cipher:{name:'Šifras',title:'Dienoraščio šifras',room:'office',
+brief:()=>'Paskutinį dienoraščio įrašą Antanas užšifravo. Įvykio vieta mato skaičius, Archyvas turi raktą iš užrašų knygelės.',
+ra:'Tavo segtuve – raidžių lentelė.',rb:'Dienoraštis kabinete jau atrakintas.',
+A:()=>{const Lr=['ABCDE','FGHIJ','KLMNO','PRSTU','VYZŠŽ'];let t='<table class="grid5"><tr><th></th>'+[1,2,3,4,5].map(i=>`<th>${i}</th>`).join('')+'</tr>';Lr.forEach((r,i)=>{t+=`<tr><th>${i+1}</th>`+[...r].map(c=>`<td>${c}</td>`).join('')+'</tr>'});t+='</table>';
+return [P('Iš seifo','<h3>Užrašų knygelė: raidžių lentelė</h3><p class="small">Kairėje – eilutės, viršuje – stulpeliai.</p>'+t+'<p class="margin">Paraštėje Antano ranka: „Rašau kaip visada – atvirkščiai.“</p>')]},
+q:'Ką rašė Antanas?',ph:'iššifruotas įrašas',ok:v=>v.includes('LAIKROD'),
+hints:['Įvykio vieta skaito skaičių poras, Archyvas ieško raidžių lentelėje. Kiekviena pora – viena raidė.','Jei išeina nesąmonė, perskaitykite paraštę: pirmas skaitmuo – stulpelis, antras – eilutė. Pvz., 44 = T, 42 = I.','„TIKRINK LAIKRODĮ“.'],
+win:()=>'<h3>„Tikrink laikrodį“</h3><p>Antanas kažką įtarė. Parduotuvės vitrinoje kabo penki brangiausi laikrodžiai, o archyve yra jų draudimo katalogas.</p>'},
+vit:{name:'Vitrina',title:'Penki laikrodžiai',room:'shop',
+brief:()=>'Antanas įtarė kažką dėl laikrodžių. Vienas vitrinos laikrodis neatitinka draudimo katalogo. Raskite jį ir įveskite jo katalogo numerį. Kaip laiko keitiklis iš „Hario Poterio“, tik niekur nenukelia. '+(S.me==='S'?'Austėjai tai nieko nesako. Paaiškinsi vėliau.':'Šarūnas paaiškins vėliau. Ilgai.'),
+ra:'Tavo segtuve – draudimo katalogas, du puslapiai.',rb:'Eik į parduotuvę prie vitrinos.',
+A:()=>{const rows=[['112','Junghans, 1912','apvalus','baltas','arabiški','juodos'],['205','Kienzle, 1925','kvadratinis','kreminis','arabiški','auksinės'],['318','Gustav Becker, 1894','arkinis viršus','kreminis','romėniški, ketvertas – IIII','auksinės'],['427','Lenzkirch, 1888','arkinis viršus','baltas','romėniški, ketvertas – IIII','juodos'],['536','Pavel Bure, 1901','apvalus','kreminis','romėniški, ketvertas – IIII','juodos']];
+const card=r=>`<div style="border-top:1px dashed #2b232066;padding:10px 0"><b>Nr. ${r[0]}</b> · ${r[1]}<br>Korpusas: ${r[2]}<br>Ciferblatas: ${r[3]}<br>Skaitmenys: ${r[4]}<br>Rodyklės: ${r[5]}</div>`;
+return [P('Archyvas','<h3>Draudimo katalogas, 1 psl.</h3><p class="small">Nuotraukos darytos spalio 1 d.</p>'+rows.slice(0,3).map(card).join('')),P('Archyvas','<h3>Draudimo katalogas, 2 psl.</h3>'+rows.slice(3).map(card).join('')+'<p class="small">Pastaba: senieji meistrai ketvertą žymėdavo IIII, ne IV – vadinamasis laikrodininkų ketvertas.</p>')]},
+q:'Katalogo numeris',ph:'3 skaitmenys',ok:v=>v==='318',
+hints:['Įvykio vieta apibūdina kiekvieną laikrodį: korpusą, ciferblato spalvą, skaitmenis ir rodyklių spalvą. Archyvas lygina su katalogu.','Žiūrėkite į romėniškus skaitmenis. Kaip ant kiekvieno parašytas ketvertas?','Nr. 318 – Gustav Becker.'],
+win:()=>'<h3>Nr. 318 – klastotė</h3><p>Ant ciferblato – IV, o tikrasis 1894 m. Gustav Becker turėjo IIII. Kažkas originalą pakeitė kopija, ir tik meistras galėjo ją pagaminti. Liko paskutinis klausimas.</p>'},
+final:{name:'Kaltinimas',title:'Kas nužudė Antaną?',room:'office',final:true,
+brief:()=>'Teismo medikas: mirtis tarp 21:00 ir 21:45. Sudėkite parodymus ir įrodymus, tada abu pasirinkite kaltininką.',
+ra:'Tavo segtuve – įtariamųjų parodymai, durų kodai ir dirbtuvės žurnalas.',rb:'Įkalčiai išmėtyti: kabinete, dirbtuvėje ir kieme.',
+A:()=>[P('Archyvas','<h3>Įtariamieji, 1 psl.</h3><div class="sus"><div><b>Rūta Kairytė, 34</b> – dukterėčia, vienintelė paveldėtoja. Visada vilki raudoną vilnonį paltą.<br>„Visą vakarą buvau namie Melnragėje. Dėdė paskambino apie devintą, kalbėjom keletą minučių apie testamentą. Paskui žiūrėjau „Saulėlydį“. Penktą kartą šį mėnesį. Esu komandoje Edvardas.“</div><div><b>Mindaugas Varnas, 52</b> – verslo partneris. Pastarąjį mėnesį du kartus prašė Antano paskolos.<br>„Nuo pusės devynių iki dešimtos buvau kino teatre „Švyturys“, Hario Poterio maratone. Prisiekiu močiutės cepelinais.“</div></div>'),
+P('Archyvas','<h3>Įtariamieji, 2 psl.</h3><div class="sus"><div><b>Ieva Lukšaitė, 29</b> – laikrodžių restauratorė, trejus metus dirba parduotuvės dirbtuvėje. Visada su žaliu lietpalčiu.<br>„Išėjau iš dirbtuvės apie aštuntą ir 20:40 traukiniu išvažiavau į Šiaulius pas mamą. Mama gali patvirtinti. Mama viską gali patvirtinti.“</div><div><b>Petras Grinius, 61</b> – kolekcininkas. Buvo nupirkęs laikrodį Nr. 318 ir penktadienį turėjo jį atsiimti.<br>„Grįžau lėktuvu iš Rygos į Palangą ir taksi važiavau tiesiai pas Antaną. 23:00 durys buvo neužrakintos. Radau jį ant grindų ir iškart skambinau 112. Paskui dar kartą, nes pirmą kartą iš streso užsisakiau picą.“</div></div>'),
+P('Iš seifo ir dirbtuvės','<h3>Galinių durų kodai</h3><table><tr><td class="t">#1</td><td>Antanas Kairys</td></tr><tr><td class="t">#2</td><td>Ieva Lukšaitė</td></tr><tr><td class="t">#3</td><td>Mindaugas Varnas</td></tr></table><p class="small">Rūta ir Petras kodų neturi.</p><h3 style="margin-top:14px">Dirbtuvės restauravimo žurnalas</h3><table><tr><td>Nr. 427, švytuoklės remontas</td><td>I. Lukšaitė</td><td class="t">rugs. 3–9</td></tr><tr><td>Nr. 318, valymas ir restauravimas</td><td>I. Lukšaitė</td><td class="t">spal. 14 – lapkr. 2</td></tr><tr><td>Nr. 205, stiklo keitimas</td><td>A. Kairys</td><td class="t">lapkr. 10</td></tr></table>')],
+hints:['Mirtis apie 21:20. Kas tuo metu tikrai buvo kitur? Palyginkite kiekvieno parodymus su įrodymais.','Vienas melas slepia kazino, o ne žmogžudystę. Kitas melas – apie traukinio laiką. Kieno kodas atrakino duris 21:14?','Ieva Lukšaitė.']}};
+const EV=[
+{id:'shelf',room:'office',st:'safe',label:'Lentyna',r:[20,30,100,145],html:()=>P('Įvykio vieta','<h3>Lentyna virš seifo</h3>'+shelf()+'<p class="small">Knygos stovi taip, kaip jas paliko Antanas. Apibūdink viską: spalvas, skaičius, kaip stovi užrašai.</p>')},
+{id:'diaryLock',room:'office',st:'lock',grp:'diary',label:'Dienoraštis',r:[146,106,44,28],html:()=>P('Įvykio vieta','<h3>Spynelė ant dienoraščio</h3><p class="small">Keturi žalvariniai ratukai. Nerodyk, tik apibūdink: forma, kiek dantukų ar akių, ar yra taškas, į kurią pusę pasukta.</p><div class="lock">'+'PICA'.split('').map((k,i)=>`<div>${glyph(k,'100%','#f3e3b5')}<br>${i+1}</div>`).join('')+'</div>')},
+{id:'diaryCipher',room:'office',st:'cipher',grp:'diary',label:'Dienoraštis',r:[146,106,44,28],html:()=>P('Įvykio vieta','<h3>Dienoraštis, penktadienis</h3><p>„Kažkas negerai. Mačiau tai šįryt ir net picos nesinorėjo. Pirmiausia turiu įsitikinti. Kad neužmirščiau:“</p><div class="cipher">'+['44','42','13','24','42','43','13'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'+['23','11','42','13','24','53','41','42'].map(x=>`<span>${x}</span>`).join('')+'</div><p class="small">Po įrašu: „Rytoj paskambinti Rūtai dėl testamento. Ir nupirkti Kapitonui sausainių.“</p>')},
+{id:'vitrina',room:'shop',st:'vit',label:'Vitrina',r:[40,55,170,120],html:()=>P('Įvykio vieta','<h3>Vitrina</h3><p class="small">Ant kiekvieno – žalvarinė plokštelė su gamintoju. Katalogo numerių nematai. Ant sustojusio Lenzkirch priklijuotas lapelis: „Prisukti! (Kada nors)“.</p><div class="clocks">'+['427','112','318','536','205'].map(k=>`<div class="clock">${clockSVG(CL[k])}<b>${CL[k].m}</b></div>`).join('')+'</div>')},
+{id:'phone',room:'office',st:'final',label:'Telefonas',r:[228,104,46,30],html:()=>P('Įvykio vieta','<h3>Antano telefonas</h3><table><tr><td class="t">21:05</td><td>Skambino → „Rūta namai“ (fiksuotas tel.), 4 min.</td></tr><tr><td class="t">21:18</td><td>Gautas ← „Mindaugas“, neatsiliepta</td></tr><tr><td class="t">21:31</td><td>Gautas ← „Mindaugas“, neatsiliepta</td></tr></table>')},
+{id:'doorlog',room:'work',st:'final',label:'Galinės durys',r:[288,43,104,134],html:()=>P('Įvykio vieta','<h3>Galinių durų spynos žurnalas</h3><table><tr><td class="t">18:02</td><td>Atrakinta kodu #1</td></tr><tr><td class="t">21:14</td><td>Atrakinta kodu #2</td></tr></table><p class="small">Priekinės durys žurnalo neturi.</p>')},
+{id:'danute',room:'yard',st:'final',label:'Danutė',r:[38,48,54,48],html:()=>P('Liudytoja','<h3>Kaimynė Danutė, gyvena virš parduotuvės</h3><p>„Aš ne smalsi, aš budri. Apie 21:20 išgirdau dunkstelėjimą, lyg kas būtų nuvertęs kėdę. Po kelių minučių pro langą mačiau, kaip kiemu skubiai nueina moteris lietpalčiu, gobtuvas ant galvos. Veido nemačiau: buvo tamsu, o akinius buvau padėjusi į šaldytuvą.“</p>')},
+{id:'police',room:'yard',st:'final',label:'Aplankas',r:[212,138,80,42],html:()=>P('Policija','<h3>Kiti įrodymai</h3><table><tr><td>Kino teatras „Švyturys“: penktadienio 20:30 Hario Poterio maratonas atšauktas – projektorius užsidegė dar per reklamas.</td></tr><tr><td>M. Varno kortelės išrašas: 21:02 ir 21:41 – kazino „Fortūna“, Taikos pr. (kitame miesto gale). Abu kartus pralošta.</td></tr><tr><td>Maisto pristatymas: 21:22, Melnragė, dvigubi cepelinai ir trys desertai vienam asmeniui. Kurjeris: „Perdaviau asmeniškai R. Kairytei. Ji verkė, kad vampyras per gražus.“</td></tr><tr><td>Taksi kvitas (P. Grinius): lėktuvas nusileido Palangoje 22:15. Taksi 22:31 → Tiltų g. 22:56. Vairuotojas: „Keleivis visą kelią skundėsi, kad lėktuve davė tik vieną sausainį.“</td></tr><tr><td>Rasta šįryt I. Lukšaitės lietpalčio kišenėje: traukinio bilietas Klaipėda → Šiauliai, penktadienis, išvyksta 22:40.</td></tr></table>')}];
+const DOGL=()=>['Kelis vizgina uodegą. Jis tiki jumis labiau nei policija.','Kelis pasipurtė. Dabar įvykio vietoje daugiau jo DNR nei žudiko.','Kelis numetė dar saują plaukų. Kriminalistai nervinasi: jau 3 000 pėdsakų ir visi – Kelio.','Kelis prisiglaudė prie tavęs. Tavo kelnės dabar 30 % Kelis.','Kelis uosto kažką saldaus kabinete, prie fotelio. Įdomu, kas ten?','Kelis pauostė grindis ir rado trupinį. Byla nepajudėjo, bet Kelis laimingas.','Kelis atsigulė ant '+PA().k+' kojų. Vertimas iš šuns kalbos: myliu.','Kelis norėtų pasakyti, kas žudikas, bet moka tik „sėdėti“ ir „duok leteną“.','Kelis žiūri į tave taip, kaip Austėja žiūri į Edvardą.','Kelis pareikalavo atlygio. Atlygis – paglostymas. Sumokėkite.'];
+const FL=[
+{room:'shop',label:'Žvakidė',r:[214,192,82,32],msg:()=>'Žalvarinė žvakidė su žymekliu Nr. 1. Sunki. Kelis jos neliečia – jis protingas šuo.'},
+{room:'shop',label:'Kasa',r:[278,94,44,30],msg:()=>'Kasoje 12 eurų ir dar vienas picos kuponas. Antanas buvo nuoseklus žmogus.'},
+{room:'shop',label:'Langas',r:[300,30,80,62],msg:()=>'Lyja horizontaliai. Klaipėda. Kažkur Vingio mikrorajone jūsų sofa labai jūsų ilgisi.'},
+{room:'office',label:'Seifas',r:[288,48,74,70],msg:()=>solvedId('safe')?'Seifas atidarytas. Viduje liko tik picos kuponas. Pasiimkite – po žaidimo pravers.':'Seifas užrakintas. Kodas – 4 skaitmenys. Kelis apuostė: dešrelių viduje nėra.'},
+{room:'office',label:'Dienoraštis',grp:'diary',r:[146,106,44,28],msg:()=>S.mode==='short'?'Paskutinis įrašas: „Tikrink laikrodį.“ Toliau – tik picos kuponų sąrašas.':'Raudonas dienoraštis, užrakintas. Pirmiausia atidarykite seifą.'},
+{room:'office',label:'Papūga',r:[312,113,56,106],msg:()=>{squawk();return 'Papūga Kapitonas: „'+pickR(QUIPS.filter(x=>stageIdxOf(x[1])<=S.stage).map(x=>x[0]))+'“'}},
+{room:'work',label:'Darbo stalas',r:[30,104,215,48],msg:()=>'Lupos, šepetėliai ir puodelis „Geriausia restauratorė“. Kava seniai atšalusi.'},
+{room:'work',label:'Lentynos',r:[30,30,220,36],msg:()=>'Stiklainiai su sraigteliais, spyruoklėmis ir vienu saldainiu. Saldainis – ne įkaltis. Turbūt.'},
+{room:'yard',label:'Automobiliai',r:[116,186,250,50],msg:()=>'Jūsų tarnybiniai automobiliai. Volvo V50 pastatytas idealiai tarp linijų. BMW – per dvi vietas, o iš jo duslintuvo vis dar rūksta balti dūmai. Policija iš pradžių pamanė, kad tai dūmų uždanga ir kažkas bėga. Paskui suprato: BMW vėl degina antifrizą.'},
+{room:'yard',label:'Vartai',r:[300,46,92,100],msg:()=>'Šlapi vartai į Tiltų gatvę. Prie jų budi patrulis Jonas: „Nelaužyk striukės, pro čia niekas neprasprūs.“ Šiek tiek pavėlavo – maždaug dviem valandom.'}];
+const ROOMS=[['shop','Parduotuvė'],['office','Kabinetas'],['work','Dirbtuvė'],['yard','Kiemas']];
+const SUS=[{k:'R',n:'Rūta Kairytė',no:'Rūta 21:22 pati priėmė cepelinus Melnragėje ir verkė dėl vampyro. Be to, ji neturi durų kodo.'},{k:'M',n:'Mindaugas Varnas',no:'Mindaugas melavo apie kiną, bet 21:02 ir 21:41 pralošinėjo kazino kitame miesto gale. Melagis – taip. Žudikas – ne.'},{k:'I',n:'Ieva Lukšaitė'},{k:'P',n:'Petras Grinius',no:'Mirties metu Petras dar buvo lėktuve, o į taksi sėdo tik 22:31 ir skundėsi dėl sausainio.'}];
+const QUIPS=[['Krrr! Antanas – geras! Geras!','safe'],['Kas suvalgė mano sausainį?','safe'],['Edvardas blizga! Blizga! Krrr!','safe'],['Ekspeliarmus! Krrr! Ekspeliarmus!','safe'],['Kabinete paslėpta taurė! Krrr! Paslėpta!','safe'],['Saldu prie fotelio! Saldu! Krrr!','safe'],['Volvo saugus! BMW greitas! Krrr!','safe'],['Antifrizas! BMW rūksta! Balti dūmai! Krrr!','safe'],['Kelio plaukai! Visur Kelio plaukai! Apčiū!','safe'],['Kas tas Haris? Austėja nežino! Krrr!','safe'],['Nedaryk! Nedaryk!','safe'],['Kelis geras šuo! Geras!','safe'],['Pica! Pica! Krrr!','cipher'],['Romėnai buvo keisti! Keisti!','vit'],['Mama viską patvirtins! Krrr!','final']];
+const stageIdxOf=id=>{const i=L().indexOf(id);return i<0?(id==='cipher'||id==='lock'?L().indexOf('vit'):0):i};
+const solvedId=id=>S.done||L().indexOf(id)>=0&&L().indexOf(id)<S.stage;
+const EPI=()=>`<p>Kelis mėnesius Ieva restauruodavo brangiausius laikrodžius, pagamindavo kopijas, o originalus slapta parduodavo užsienio kolekcininkams. Su Gustav Becker Nr. 318 ji suklydo: ant kopijos užrašė IV, o ne IIII.</p>
+<p>Antanas pastebėjo klaidą penktadienio rytą ir užsirašė: „Tikrink laikrodį“. Vakare Petras turėjo atsiimti būtent šį laikrodį. Ieva tai žinojo.</p>
+<p>21:14 ji grįžo galinėmis durimis savo kodu #2. Kilo ginčas, 21:20 kaimynė išgirdo dunkstelėjimą. Po kelių minučių moteris žaliu lietpalčiu išskubėjo per kiemą. Bilietas į 22:40 traukinį turėjo tapti alibi, bet ji pati pasakė 20:40.</p>
+<p>Mindaugas melavo apie kiną, nes slėpė lošimo skolas. Rūta su dėde kalbėjosi apie testamentą ir verkė dėl vampyrų. Petras atvyko per vėlai ir be sausainio.</p>
+<p>O papūga Kapitonas visą vakarą kartojo „Nedaryk!“. Būtent tai Antanas šaukė Ievai. Niekas papūgos neklausė, kaip ir visada.</p>`;
+const CERT=()=>`<p>Klaipėdos Vingio mikrorajono detektyvų agentūra patvirtina: detektyvai Šarūnas ir Austėja išsprendė bylą „Laiko dulkės“ per ${mmss((S.end||Date.now())-S.start)}.</p>
+<p>Ekspertizė nustatė tobulą tandemą. Austėja greita ir taikli kaip jos BMW (net jei kartais dingsta baltame antifrizo dūmų debesyje). Šarūnas patikimas ir saugus kaip jo Volvo V50. Ji mato tai, ko jis nepastebi. Jis žino tai, ko ji dar nematė. Net Hario Poterio. Ji pažiūrės, jei jis pažiūrės „Saulėlydį“. Taip gimsta kompromisai.</p>
+<p>Tyrimo išvada: jūs – tobula pora, ir jums lemta būti kartu iki gyvenimo galo. Šios bylos niekada neuždarysime.</p>
+<p>Prizas: apkabinimas abiem, skanėstas Keliui.</p>${S.mimosa?'<p>Ir dar: paslėptą taurę radote. Vadinasi, šis vakaras baigiasi tostu.</p>':'<p>Paslėptos taurės neradote. Ji vis dar kažkur kabinete laukia tosto.</p>'}
+<p>P. S. Tyrimas tęsiamas be liudininkų. Kelį prašome išvesti pasivaikščioti. 😏</p>`;
+const paw=`<svg viewBox="0 0 64 64" aria-label="Kelio pėdutė"><g fill="#2b2320"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="16" cy="26" rx="6" ry="8"/><ellipse cx="27" cy="17" rx="6" ry="8"/><ellipse cx="40" cy="17" rx="6" ry="8"/><ellipse cx="50" cy="27" rx="6" ry="8"/></g></svg>`;
+const heartSVG=`<svg viewBox="0 0 200 180" aria-hidden="true"><path class="heart" d="M100 168C60 132 14 102 14 58a42 42 0 0 1 86 -12a42 42 0 0 1 86 12c0 44 -46 74 -86 110z" fill="#d93a2f"/><text x="100" y="92" text-anchor="middle" font-family="Oswald,sans-serif" font-size="26" font-weight="700" fill="#fff">Š + A</text></svg>`;
+
+/* ---------- settings, toast ---------- */
+const SKEY='laikoDulkes.set';let SET={sound:true,voice:true};
+try{Object.assign(SET,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
+const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SET))}catch(e){}};
+const toastEl=$('toast');let tT;
+const toast=t=>{toastEl.textContent=t;toastEl.className='on';clearTimeout(tT);tT=setTimeout(()=>{toastEl.className=''},5200)};
+
+/* ---------- sound ---------- */
+let AC=null,master=null,rainG=null,noiseBuf=null;
+const initAudio=()=>{if(AC)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.connect(AC.destination);
+const len=AC.sampleRate*4,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);let last=0;
+for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*1.8+w*.12}
+const fadeN=2000;for(let i=0;i<fadeN;i++){const k=i/fadeN;d[i]=d[i]*k+d[len-fadeN+i]*(1-k)}
+const src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.loopEnd=(len-fadeN)/AC.sampleRate;
+const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;rainG=AC.createGain();rainG.gain.value=.16;src.connect(lp);lp.connect(rainG);rainG.connect(master);src.start();
+noiseBuf=AC.createBuffer(1,Math.floor(AC.sampleRate*.04),AC.sampleRate);const n=noiseBuf.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=(Math.random()*2-1)*(1-i/n.length)**3};
+const soundOn=()=>{if(!SET.sound)return;try{initAudio();if(AC&&AC.state!=='running')AC.resume()}catch(e){}};
+const soundOff=()=>{try{if(AC)AC.suspend()}catch(e){}};
+const live=()=>SET.sound&&AC&&AC.state==='running';
+const click=(v=.25,f=3200,t=0)=>{if(!live())return;const s=AC.createBufferSource();s.buffer=noiseBuf;const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=4;const g=AC.createGain();g.gain.value=v;s.connect(b);b.connect(g);g.connect(master);s.start(AC.currentTime+t)};
+const tone=(f,dur,v=.2,type='sine',t=0)=>{if(!live())return;const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+.05)};
+const SFX={ok:()=>{tone(523,.5,.14,'triangle');tone(659,.5,.14,'triangle',.12);tone(784,.9,.14,'triangle',.24)},
+bad:()=>{tone(110,.35,.16,'square');tone(98,.4,.14,'square',.12)},
+safe:()=>{for(let k=0;k<9;k++)click(.3,2600,.15+k*.17);tone(70,.7,.5,'sine',1.9);click(.5,600,1.9)},
+type:()=>{for(let k=0;k<16;k++)click(.2,4200,k*.09+Math.random()*.03);tone(1320,.3,.08,'sine',1.6)},
+clock:()=>{for(let k=0;k<4;k++)click(.12,5200,k*.5);tone(880,.6,.12,'sine',2.1);tone(1175,.8,.1,'sine',2.25)},
+stamp:()=>{tone(60,.5,.6,'sine',.6);click(.7,400,.6);tone(392,1.2,.1,'triangle',1.2);tone(523,1.4,.1,'triangle',1.35)},
+paper:()=>{for(let k=0;k<4;k++)click(.14,1800,k*.07)},
+lock:()=>{click(.4,2400,.9);click(.3,1800,1.05);tone(1047,.6,.12,'triangle',1.1);tone(1568,.8,.1,'triangle',1.25)},
+love:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,1.2,.1,'triangle',i*.18));tone(1319,1.6,.08,'sine',.8)},
+woof:()=>{if(!live())return;for(let k=0;k<2;k++){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+k*.25;o.type='square';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(140,t+.12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(master);o.start(t);o.stop(t+.16)}}};
+const squawk=()=>{if(!live())return;for(let k=0;k<2;k++){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+k*.22;o.type='sawtooth';o.frequency.setValueAtTime(1300,t);o.frequency.exponentialRampToValueAtTime(2600,t+.07);o.frequency.exponentialRampToValueAtTime(900,t+.18);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+.22)}};
+document.addEventListener('pointerdown',()=>{if(SET.sound)soundOn()});
+
+/* ---------- narrator ---------- */
+const SY=window.speechSynthesis;let LT=null;
+const pickV=()=>{try{LT=SY.getVoices().find(v=>/^lt/i.test(v.lang))||null}catch(e){}};
+const hush=()=>{try{if(SY)SY.cancel()}catch(e){}};
+const speak=t=>{if(!SY||!SET.voice||!LT||!t)return;try{SY.cancel();const u=new SpeechSynthesisUtterance(t.replace(/😏/g,''));u.voice=LT;u.lang=LT.lang;u.rate=.95;u.pitch=.9;u.onstart=()=>{if(rainG)rainG.gain.value=.05};u.onend=()=>{if(rainG)rainG.gain.value=.16};SY.speak(u)}catch(e){}};
+const listen=t=>{if(!SY||!LT){toast('Šiame įrenginyje nerastas lietuviškas balsas. Android: Nustatymai → Kalbos → Teksto į kalbą → įdiekite lietuvių kalbą. Viskas kita veikia ir be jo.');return}if(!SET.voice){SET.voice=true;saveSet();updTg()}speak(t)};
+const IC={snd:on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>${on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`,
+voice:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v11H10l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
+const tgs=()=>`<button class="tg" data-tg="sound" aria-pressed="${SET.sound}" aria-label="Garsas">${IC.snd(SET.sound)}<span>Garsas</span></button><button class="tg${LT?'':' na'}" data-tg="voice" aria-pressed="${SET.voice&&!!LT}" aria-label="Pasakotojo balsas">${IC.voice}<span>Balsas</span></button>`;
+const bindTg=root=>root.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{if(b.dataset.tg==='sound'){SET.sound=!SET.sound;saveSet();if(SET.sound)soundOn();else soundOff()}else{if(!LT){listen('');return}SET.voice=!SET.voice;saveSet();if(!SET.voice)hush()}updTg()});
+const updTg=()=>document.querySelectorAll('.tgs').forEach(e=>{e.innerHTML=tgs();bindTg(e)});
+if(SY){pickV();try{SY.addEventListener('voiceschanged',()=>{pickV();updTg()})}catch(e){}}
+
+/* ---------- overlays ---------- */
+const cineEl=$('cine'),sheetEl=$('sheet'),darkEl=$('dark');let cT=[];
+const later=(f,ms)=>{cT.push(setTimeout(f,ms))};
+const RM=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
+const typeIn=(el,txt,ms)=>{if(RM||!el){if(el)el.textContent=txt;return}let k=0;const step=Math.max(8,ms/txt.length);const go=()=>{k++;el.textContent=txt.slice(0,k);if(k<txt.length)later(go,step)};go()};
+const MAG='<g class="mag"><circle r="22" fill="#ffffff26" stroke="#2b2320" stroke-width="4"/><line x1="16" y1="16" x2="34" y2="34" stroke="#2b2320" stroke-width="7" stroke-linecap="round"/></g>';
+const CINE={
+intro:{t:'Byla Nr. 1127',sfx:'paper',pic:()=>`<svg class="folder" viewBox="0 0 260 200"><path d="M10 30h80l12 14h148v146H10z" fill="#c9b27c"/><rect x="10" y="50" width="240" height="140" rx="4" fill="#efe4cc"/><rect x="24" y="64" width="80" height="96" fill="#2b2320"/><g transform="translate(64 112)"><circle r="27" fill="#3a2620"/><circle r="20" fill="#f6e3b8" opacity=".75"/><line y2="-14" stroke="#3a2620" stroke-width="3"/><line x2="10" y2="4" stroke="#3a2620" stroke-width="3"/></g><g font-family="IBM Plex Mono,monospace" font-size="11" fill="#2b2320"><text x="116" y="80">Detektyvai:</text><text x="116" y="96" font-weight="600">Šarūnas ir Austėja</text><text x="116" y="120">Pagalba:</text><text x="116" y="136" font-weight="600">Kelis (šuo)</text><text x="116" y="158">Klaipėda, penktadienis</text></g><rect x="150" y="166" width="92" height="20" rx="3" fill="#d93a2f"/><text x="196" y="180" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="600" fill="#fff">Neišspręsta</text></svg>`,
+txt:()=>`Penktadienio vakaras Klaipėdoje. Lyja horizontaliai, kaip ir priklauso. Vingio mikrorajono detektyvų agentūrą pažadino skambutis: senamiestyje, antikvariate „Laiko dulkės“, rastas negyvas savininkas Antanas Kairys. Šalia – žalvarinė žvakidė. Detektyvai Šarūnas ir Austėja jau vietoje, o Kelis įbėgo pirmas. Vienintelis liudytojas – papūga Kapitonas, bet naudos iš jos mažai. ${ME().s}, tavo slapyvardis šį vakarą – ${S.alias}. ${S.role==='A'?'Tu dirbi su bylos segtuvu. '+PA().v+' vaikščios po įvykio vietą.':'Tu vaikštai po įvykio vietą. '+PA().v+' turi bylos segtuvą.'} Nerodykite ekranų. Kalbėkitės. Ir nesibučiuokite, kol neišspręsta byla. Na, gal truputį.`},
+safe:{t:'Seifas atsidaro',sfx:'safe',txt:()=>plain(ST.safe.win()).replace(/^Seifas atsidaro /,''),pic:()=>`<svg viewBox="0 0 240 200"><rect x="30" y="14" width="180" height="172" rx="6" fill="#2a2d33"/><rect x="44" y="28" width="152" height="144" fill="#121316"/><rect x="62" y="96" width="70" height="62" fill="#efe4cc" transform="rotate(-6 97 127)"/><rect x="122" y="102" width="56" height="58" fill="#a3261f"/><rect x="66" y="48" width="108" height="12" fill="#c9a23c" opacity=".7"/><g class="door"><rect x="44" y="28" width="152" height="144" fill="#5a606a"/><rect x="52" y="36" width="136" height="128" fill="none" stroke="#3b4048" stroke-width="3"/><circle cx="120" cy="100" r="36" fill="#2a2d33"/><g class="dial"><circle cx="120" cy="100" r="29" fill="#8a919c"/>${Array.from({length:12},(_,k)=>`<line x1="120" y1="73" x2="120" y2="79" stroke="#2a2d33" stroke-width="2" transform="rotate(${k*30} 120 100)"/>`).join('')}<circle cx="120" cy="100" r="8" fill="#2a2d33"/><path d="M120 82l-4 -7h8z" fill="#d93a2f"/></g><rect x="170" y="90" width="12" height="20" rx="3" fill="#2a2d33"/></g></svg>`},
+lock:{t:'Spynelė spragteli',sfx:'lock',txt:()=>plain(ST.lock.win()).replace(/^Spynelė spragteli /,''),pic:()=>`<svg viewBox="0 0 200 200"><path class="shackle" d="M62 96V66a38 38 0 0 1 76 0v30" fill="none" stroke="#a8812f" stroke-width="14" stroke-linecap="round"/><rect x="30" y="90" width="140" height="96" rx="16" fill="#d9b45a"/><rect x="30" y="170" width="140" height="16" rx="8" fill="#a8812f"/>${'PICA'.split('').map((k,i)=>`<g style="color:#2b2320">${glyph(k,26,'#d9b45a',`x="${42+i*30}" y="118"`)}</g>`).join('')}</svg>`},
+cipher:{t:'„Tikrink laikrodį“',sfx:'type',txt:()=>plain(ST.cipher.win()).replace(/^„Tikrink laikrodį“ /,''),pic:()=>'<div class="scr" id="scr"></div>',
+run:()=>{const el=$('scr'),T='TIKRINK LAIKRODĮ',A='ABCDEFGHIJKLMNOPRSTUVYZŠŽ0123456789';if(RM){el.textContent=T;return}let f=0;const go=()=>{f++;const done=Math.floor(f*T.length/24);el.textContent=[...T].map((c,i)=>c===' '||i<done?c:A[Math.floor(Math.random()*A.length)]).join('');if(done<T.length)later(go,70)};go()}},
+clock:{t:'Nr. 318 – klastotė',sfx:'clock',txt:()=>plain(ST.vit.win()).replace(/^Nr\. 318 – klastotė /,''),pic:()=>clockSVG(CL['318'],MAG).replace('<svg ','<svg class="pulse" ')},
+solved:{t:'Kaltininkė – Ieva Lukšaitė',sfx:'stamp',txt:()=>plain(EPI()),pic:()=>'<div class="stamp">Byla išspręsta</div>'},
+cert:{t:'Pažyma Nr. 1',sfx:'love',txt:()=>plain(CERT()),pic:()=>heartSVG,next:'Į pažymą'},
+test:{t:'Testas',sfx:'stamp',txt:()=>'Animacijos veikia. Daugiau nieko neparodysiu – jokių spoilerių. Galite žaisti.',pic:()=>'<div class="stamp">Viskas veikia</div>'}};
+const closeCine=()=>{hush();cT.forEach(clearTimeout);cT=[];cineEl.className='';cineEl.innerHTML=''};
+const afterCine=k=>{const sid={safe:'safe',lock:'lock',cipher:'cipher',clock:'vit'}[k];
+if(sid&&MODES[S.mode].duels.includes(sid)){showDuel(MODES[S.mode].duels.indexOf(sid));return}
+if(k==='solved'){if(MODES[S.mode].quiz&&!S.quizDone)showQuiz();else showCine('cert');return}
+const t=k==='cert'?app.querySelector('.cert'):app.querySelector('.brief');if(t)t.scrollIntoView({block:'start'})};
+const showCine=k=>{const c=CINE[k];closeCine();const txt=c.txt();
+cineEl.innerHTML=`<div class="cv"><div class="pic">${c.pic()}</div><h2>${c.t}</h2><p class="tx" id="ctx"></p><div class="row"><button class="btn ghost" id="cl">Klausyti</button><button class="btn" id="cn">${c.next||'Toliau'}</button></div></div>`;
+cineEl.className='open';cineEl.scrollTop=0;typeIn($('ctx'),txt,Math.min(txt.length*20,6500));
+soundOn();if(SFX[c.sfx])SFX[c.sfx]();if(c.run)c.run();if(SET.voice&&LT)speak(txt);
+$('cl').onclick=()=>listen(txt);$('cn').onclick=()=>{closeCine();if(k!=='test')afterCine(k)}};
+const openSheet=html=>{sheetEl.innerHTML=`<div class="in">${html}<button class="btn paper close" id="shx">Uždaryti</button></div>`;sheetEl.className='open';sheetEl.scrollTop=0;SFX.paper();$('shx').onclick=closeSheet;$('shx').focus({preventScroll:true})};
+const closeSheet=()=>{sheetEl.className='';sheetEl.innerHTML=''};
+sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(sheetEl.className)closeSheet()}});
+const shake=el=>{if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')};
+const WRONG=()=>['Spyna nepasiduoda. Pasitarkite dar kartą.','Spyna tyliai juokiasi iš jūsų.','Papūga Kapitonas sako: „Ne-e-e!“','Net Kelis būtų atspėjęs, o jis moka tik „sėdėti“.',ME().s+', ne. '+PA().v+' irgi taip nemanytų.','Neteisingai. Bet atrodėte labai užtikrintai.','Patrulis Jonas: „Nelaužyk striukės, bandyk dar kartą.“','Ne. Ir ant kodo dar prilipo Kelio plaukas.','Klaida. BMW iš sielvarto išpūtė baltų dūmų debesį.','Ne tas. Gal paklauskite partnerio dar kartą, tik lėčiau ir su meile?'];
+const PATROL=['Nelaužyk striukės!','Nelaužyk striukės, detektyve. Išspręsim.','Pilieti, dokumentus prašom. Ir šuns irgi.','Ką čia, vadinasi, turim? Lavoną, papūgą ir du įsimylėjusius detektyvus.','Pūsk į alkotesterį. Ne tu – papūga.','Viskas pagal protokolą. Tik protokolas pas Kelį burnoje.','BMW, kodėl iš jūsų rūksta balti dūmai? Antifrizas, sakot? Šį kartą be baudos, bet pro langą nekvėpuokit.','Volvo pastatytas tvarkingai. Pirmą kartą per mano karjerą.','Nelaužyk striukės, viskas bus gerai. Svarbiausia – kava ir ramybė.','Mes ne lėti. Mes – kruopštūs.'];
+const patrol=()=>{toast('Patrulis Jonas: „'+pickR(PATROL)+'“');tone(660,.15,.06,'square');tone(880,.15,.06,'square',.18)};
+const parrot=()=>{const q=QUIPS.filter(x=>stageIdxOf(x[1])<=S.stage);toast('Papūga Kapitonas: „'+pickR(q)[0]+'“');squawk()};
+document.addEventListener('pointermove',e=>{darkEl.style.setProperty('--x',e.clientX+'px');darkEl.style.setProperty('--y',e.clientY+'px')},{passive:true});
+document.addEventListener('pointerdown',e=>{darkEl.style.setProperty('--x',e.clientX+'px');darkEl.style.setProperty('--y',e.clientY+'px')},{passive:true});
+const lightsOut=(ms=14000)=>{darkEl.className='on';click(.5,500);tone(50,.8,.2,'sine');SFX.woof();toast('Šviesa užgeso! Kieme BMW išpūtė baltų dūmų, nieko nesimato. Kelis loja, patrulis šaukia „Nelaužyk striukės!“. Vedžiokite pirštu ar pele – tai jūsų žibintuvėlis.');
+setTimeout(()=>{darkEl.className='';click(.4,700);toast('Kaimynė Danutė pakeitė saugiklį. „Aš ne smalsi, aš budri.“ Tamsoje švytėjo tik Kelio plaukai ant jūsų drabužių.')},ms)};
+const FORF=['Pralaimėjęs paruošia laimėtojui gėrimą, kokio tik šis užsigeis.','Jei pralaimėjo Šarūnas: per 30 sekundžių papasakoja visą Hario Poterio istoriją. Austėja vertina balais. Jei pralaimėjo Austėja: per 30 sekundžių įtikina Šarūną, kad „Saulėlydis“ – šedevras.','Laimėtojas parodo, kur pralaimėjęs jį pabučiuos. 😏','Pralaimėjęs po žaidimo daro 5 minučių masažą. Vietą renkasi laimėtojas. 😏','Pralaimėjęs suvaidina Kelį, pamačiusį dešrelę.','Pralaimėjęs pasako tris dalykus, kurie jam labiausiai patinka partneryje. Be juokelių.','Pralaimėjęs iki bylos pabaigos kreipiasi į laimėtoją „Pone komisare“ arba „Ponia komisare“.','Jei pralaimėjo Austėja: kitą kartą antifrizą į BMW pila pati, o Šarūnas tik stebi ir neištaria nė žodžio. Jei pralaimėjo Šarūnas: išsiurbia Kelio plaukus iš Volvo. Visus.','Jei pralaimėjo BMW vairuotoja: pripažįsta, kad Volvo patikimesnis. Jei Volvo vairuotojas: pripažįsta, kad BMW greitesnis. Ir kad Austėja vairuoja geriau. Gal.','Pralaimėjęs suvaidina papūgą Kapitoną, kuri bando pasakyti „myliu tave“.','Pralaimėjęs 10 sekundžių šoka lėtą šokį be muzikos. Laimėtojas gali prisijungti. 😏'];
+const showDuel=no=>{closeCine();const ttl=no?'Revanšas: Volvo prieš BMW':'Dvikova: BMW prieš Volvo';
+cineEl.innerHTML=`<div class="cv"><h2>${ttl}</h2><p class="tx" style="min-height:0">Trumpa pertrauka nuo bylos. Suskaičiuokite garsiai „3, 2, 1“ ir abu bakstelėkite didįjį mygtuką. Kai laikrodis suskamba ir mygtukas parausta, spauskite kuo greičiau. Trys raundai, o paspaudus per anksti – bauda.</p><button class="pad" id="pad" type="button">Pradėti</button><p class="tx" id="dres" style="min-height:3em"></p><div class="row" id="drow"><button class="btn ghost" id="dskip">Praleisti</button></div></div>`;
+cineEl.className='open';cineEl.scrollTop=0;soundOn();
+let st='idle',round=0,t0=0,tm=null;const times=[],pad=$('pad'),res=$('dres');
+const next=()=>{st='wait';pad.className='pad wait';pad.textContent='Laukite…';tm=setTimeout(()=>{st='go';pad.className='pad go';pad.textContent='DABAR!';t0=performance.now();tone(988,.4,.25,'triangle');tone(1319,.5,.15,'triangle',.05)},1400+Math.random()*2600);cT.push(tm)};
+const fin=()=>{closeCine();const b=app.querySelector('.brief');if(b)b.scrollIntoView({block:'start'})};
+const after=()=>{round++;st='pause';pad.className='pad';if(round<3){pad.textContent='Kitas raundas…';later(next,1300);return}
+const avg=Math.round(times.reduce((a,b)=>a+b,0)/3);st='done';pad.textContent=avg+' ms';
+res.innerHTML=`Tavo vidurkis: <b>${avg} ms</b>. ${avg<300?'Žaibiški pirštai!':avg<450?'Visai neblogai, detektyve.':'Papūga būtų greitesnė.'} Pasakykite vienas kitam rezultatus. Lėtesnis traukia bausmės kortelę!`;
+$('drow').innerHTML='<button class="btn ghost" id="dforf">Traukti bausmę</button><button class="btn" id="dnext">Toliau</button>';
+$('dforf').onclick=()=>{res.textContent=pickR(FORF);SFX.paper()};$('dnext').onclick=fin};
+pad.onpointerdown=e=>{e.preventDefault();if(st==='idle'){next();return}
+if(st==='wait'){clearTimeout(tm);times.push(1000);SFX.bad();res.textContent='Per anksti! +1000 ms bauda.';after()}
+else if(st==='go'){const ms=Math.round(performance.now()-t0);times.push(ms);click(.3,3000);res.textContent=`${round+1} raundas: ${ms} ms`;after()}};
+$('dskip').onclick=fin};
+const QZ=[['Kas pirmas parašė?',['Šarūnas','Austėja']],['Kas ilgiau ruošiasi išeiti iš namų?',['Šarūnas','Austėja']],['Kas Keliui leidžia daugiau, nei turėtų?',['Šarūnas','Austėja','Abu, ir nesigailime']],['Kas geriau vairuoja?',['Šarūnas su Volvo','Austėja su BMW']],['Kas daugiau išleidžia antifrizui?',['Šarūnas','Austėja','BMW, savarankiškai']],['Kieno drabužiuose daugiau Kelio plaukų?',['Šarūno','Austėjos','Kelio paties, jis plaukuotas']],['Kas pirmas užmigs žiūrėdamas filmą?',['Šarūnas','Austėja']],['Ką žiūrėsite kitą penktadienį?',['Harį Poterį','„Saulėlydį“','Abu iš eilės, po pledu']],['Kas pirmas pasakė „myliu“?',['Šarūnas','Austėja','Kelis, savo kalba']],['Kas labiau myli kitą?',['Šarūnas','Austėja','Neįmanoma pamatuoti']]];
+const showQuiz=()=>{closeCine();cineEl.className='open';let i=-1;
+const draw=()=>{cineEl.scrollTop=0;if(i<0){cineEl.innerHTML=`<div class="cv"><span class="tag">Bonusas</span><h2>Byla Nr. 2: jūs du</h2><p class="tx">Paskutinis tyrimas – apie jus. Kiekvienas savo ekrane pasirinkite, kaip manote. Tada suskaičiuokite „3, 2, 1“ ir pasakykite atsakymus garsiai vienu metu. Ar sutampa?</p><div class="row"><button class="btn" id="qgo">Pradėti</button></div></div>`;$('qgo').onclick=()=>{i=0;draw()};return}
+if(i<QZ.length){const [q,o]=QZ[i];cineEl.innerHTML=`<div class="cv"><span class="tag">${i+1} / ${QZ.length}</span><h2>${q}</h2><div class="pick">${o.map((x,j)=>`<button class="opt" data-q="${j}"><b>${x}</b></button>`).join('')}</div><p class="tx" id="qres" style="min-height:2em"></p><div class="row" id="qrow"></div></div>`;
+cineEl.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{cineEl.querySelectorAll('[data-q]').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.disabled=true});SFX.paper();$('qres').textContent='Dabar „3, 2, 1“ ir abu garsiai!';$('qrow').innerHTML='<button class="btn" id="qn">Kitas klausimas</button>';$('qn').onclick=()=>{i++;draw()}});return}
+cineEl.innerHTML=`<div class="cv"><h2>Kiek atsakymų sutapo?</h2><div class="pick" style="grid-template-columns:repeat(3,1fr)">${Array.from({length:QZ.length+1},(_,n)=>`<button class="opt" data-m="${n}"><b>${n}</b></button>`).join('')}</div><p class="tx" id="qres"></p><div class="row" id="qrow"></div></div>`;
+cineEl.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=+b.dataset.m;cineEl.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.love();
+const r=n/QZ.length;$('qres').textContent=r>=.85?'Telepatija. Agentūra rekomenduoja pradėti planuoti bendrą ateitį. Rimtai.':r>=.6?'Puikiai! Kelis didžiuojasi, papūga pavydi.':r>=.35?'Dar yra ką tirti. Laukia daug pasimatymų, ir tai – geriausia naujiena.':'Priešybės traukia. Kaip Volvo ir BMW toje pačioje aikštelėje.';
+$('qrow').innerHTML='<button class="btn" id="qn">Į pažymą</button>';$('qn').onclick=()=>{S.quizDone=true;save();showCine('cert')}})};
+draw()};
+const rank=hs=>{const sc=(S.end-S.start)/60000+hs*3+S.mist*5,lim={short:[20,30,45],std:[35,50,70],long:[45,60,80]}[S.mode];return sc<lim[0]?'Šerlokas ir Votsonas iš Vingio mikrorajono':sc<lim[1]?'Komisarai su ūsais ir nuojauta':sc<lim[2]?'Detektyvai su lupa ir kantrybe':'Papūgos Kapitono padėjėjai (bet labai mieli)'};
+
+/* ---------- views ---------- */
+const optBtn=(k,v,b,s)=>`<button class="opt" data-h="${k}" data-v="${v}" aria-pressed="${H[k]===v}"><b>${b}</b><span>${s}</span></button>`;
+const home=()=>`<div class="scene">${scene()}</div><div class="wrap intro">
+<h1>Byla: Laiko dulkės</h1>
+<p class="lead">Penktadienio vakaras Klaipėdoje, lyja. Senamiesčio antikvariate rastas negyvas savininkas. Byla atiteko Vingio mikrorajono detektyvų agentūrai: Šarūnui, Austėjai ir Keliui.</p>
+<div class="step"><h3>1. Kas tu?</h3><div class="pick">${optBtn('me','S','Šarūnas','Volvo V50, Hario Poterio ekspertas')}${optBtn('me','A','Austėja','BMW, komanda Edvardas')}</div></div>
+<div class="step"><h3>2. Kiek laiko turite?</h3><p class="note">Abu pasirinkite tą patį lygį.</p><div class="pick">${Object.entries(MODES).map(([k,m])=>optBtn('mode',k,m.n+' · '+m.d,m.t)).join('')}</div></div>
+<div class="step"><h3>3. Pradinis vaidmuo</h3><p class="note">Abu pasirinkite skirtingus.</p><div class="pick">${optBtn('role','B','Įvykio vieta','Vaikštai po 4 kambarius, apžiūri daiktus.')}${optBtn('role','A','Archyvas','Verti bylos segtuvą: užrašai, katalogai, parodymai.')}</div></div>
+<div class="step"><h3>4. Keistis vaidmenimis?</h3><p class="note">Abu pasirinkite tą patį. Keičiantis abu ir vaikščiosite po kambarius, ir vartysite segtuvą.</p><div class="pick">${optBtn('swap','yes','Taip, kas skyrių','Rekomenduojama: niekam nebus nuobodu.')}${optBtn('swap','no','Ne, visą laiką tas pats','Kiekvienas lieka savo vaidmenyje.')}</div></div>
+<div class="step"><h3>5. Vaizdas</h3><p class="note">Galioja Įvykio vietos kambariams. Žaidimo metu galima persijungti.</p><div class="pick">${optBtn('view','3d','3D · Dairykis','Stovi kambario viduryje ir sukiesi pirštu ar pele.')}${optBtn('view','2d','2D · Paprastas','Plokšti piešiniai, lengviau senesniems telefonams.')}</div></div>
+<button class="btn start" id="go" ${H.me&&H.mode&&H.role?'':'disabled'}>Atidaryti bylą</button>
+<div class="step"><h3>Patikrink įrenginį (be spoilerių)</h3><p class="note">Tik garsas, balsas ir animacijos. Jokių galvosūkių ar atsakymų.</p><div class="check"><button class="btn ghost" data-ck="snd">Garsas</button><button class="btn ghost" data-ck="voice">Balsas</button><button class="btn ghost" data-ck="anim">Animacija</button><button class="btn ghost" data-ck="dark">Šviesa</button></div><p class="row" style="align-items:center;margin-top:12px;color:var(--mute);font-size:14px"><span class="tgs">${tgs()}</span> Garso ir balso jungikliai.</p></div></div>`;
+
+const hintBox=id=>{const used=S.hints[id]||0,st=ST[id];let h='';for(let k=0;k<used;k++)h+=`<div class="hint">${k===2?'<b>Kelis atnešė atsakymą:</b> ':'<b>Kelis pauostė:</b> '}${st.hints[k]}</div>`;
+return `<div class="hints">${used<3?`<button class="btn ghost" data-hint="${id}">${used===2?'Kelis, atnešk atsakymą':'Paklausti Kelio · užuomina '+(used+1)+' iš 2'}</button>`:''}${h}</div>`};
+const avail=e=>{const i=L().indexOf(e.st);return i>=0&&(S.done||i<=S.stage)};
+const roomItems=room=>{const ev=EV.filter(e=>e.room===room&&avail(e));const hasDiary=ev.some(e=>e.grp==='diary');
+const diary=ev.filter(e=>e.grp==='diary').pop();const list=ev.filter(e=>e.grp!=='diary');if(diary)list.push(diary);
+const fl=FL.filter(f=>f.room===room&&!(f.grp==='diary'&&hasDiary));return {list,fl}};
+const isNew=e=>!S.done&&e.st===L()[S.stage]&&!S.found.includes(e.id);
+const hsBtn=(r,attr,label,cls='')=>`<button class="hs ${cls}" ${attr} style="left:${r[0]/4}%;top:${r[1]/2.5}%;width:${r[2]/4}%;height:${r[3]/2.5}%" aria-label="${label}"><span>${label}</span></button>`;
+const roomView=()=>{const room=S.room,{list,fl}=roomItems(room);
+const tabs=ROOMS.map(([k,n])=>{const hot=roomItems(k).list.some(isNew);return `<button data-room="${k}" aria-current="${k===room}" class="${hot?'hot':''}">${n}</button>`}).join('');
+const hs=fl.map(f=>hsBtn(f.r,`data-fl="${FL.indexOf(f)}"`,f.label)).join('')+list.map(e=>hsBtn(e.r,`data-ev="${e.id}"`,e.label,isNew(e)?'new':'')).join('')+(room==='office'?hsBtn([280,170,32,40],'data-mim="1"','Paslaptis','secret'):'')+hsBtn([18,186,68,58],'data-dog="1"','Kelis');
+const found=S.found.map(id=>EV.find(e=>e.id===id)).filter(e=>e&&avail(e)&&!(e.id==='diaryLock'&&S.found.includes('diaryCipher')&&avail(EV.find(x=>x.id==='diaryCipher'))));
+const vt=`<button class="vt" data-v3="1">${S.v3?'Perjungti į 2D':'Perjungti į 3D'}</button>`;
+return `<div class="rooms" role="tablist" aria-label="Kambariai">${tabs}${vt}</div>${S.v3?room3View():`<div class="room">${RD[room]()}${hs}</div>`}<p class="roomhint">${S.v3?'Tempk į šonus, kad apsidairytum. Raudonas rėmelis – naujas įkaltis, raudonas taškas ant kambario – ten jo ieškok.':'Raudonas taškas ant kambario – ten laukia naujas įkaltis. Bakstelėk daiktus, kad juos apžiūrėtum.'}</p>${found.length?`<div class="found">${found.map(e=>`<button data-ev="${e.id}">${e.label}</button>`).join('')}</div>`:''}`};
+let pg=0,pgKey='',flipCls='';
+const binderView=id=>{const pages=ST[id].A();if(pgKey!==id){pg=0;pgKey=id}pg=Math.min(pg,pages.length-1);
+return `<div class="binder"><div class="bhead"><span>Bylos segtuvas · ${ST[id].name}</span><span>${pg+1} / ${pages.length} psl.</span></div><div class="pagewrap"><div class="page ${flipCls}" id="page">${pages[pg]}</div></div>${pages.length>1?`<div class="bnav"><button class="btn ghost" data-pg="-1" ${pg?'':'disabled'}>Atgal</button><button class="btn paper" data-pg="1" ${pg<pages.length-1?'':'disabled'}>Versti lapą</button></div><div class="dots">${pages.map((_,i)=>`<i class="${i===pg?'on':''}"></i>`).join('')}</div>`:''}</div>`};
+const play=()=>{const i=S.view,id=L()[i],st=ST[id],solved=i<S.stage||S.done;
+const tabs=L().map((k,j)=>`<button data-tab="${j}" aria-current="${j===i}" ${j>S.stage&&!S.done?'disabled':''}>${j+1}. ${ST[k].name}</button>`).join('');
+let act='';
+if(st.final){act=S.done?'':`<div class="solve"><label>Kas nužudė Antaną Kairį? Susitarkite ir pasirinkite abu.</label><div class="accuse">${SUS.map(s=>`<button class="btn" data-acc="${s.k}">${s.n}</button>`).join('')}</div><div class="msg" id="msg"></div>${hintBox(id)}</div>`}
+else if(solved)act=`<div class="solved">${st.win()}</div>`;
+else act=`<form class="solve" id="f"><label for="ans">${st.q}</label><div class="row"><input id="ans" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${st.ph}"><button class="btn">Tikrinti</button></div><div class="msg" id="msg"></div>${hintBox(id)}</form>`;
+const prev=(i===S.stage&&i>0&&!S.done)?`<div class="solved">${ST[L()[i-1]].win()}</div>`:'';
+return `<div class="bar"><div class="wrap"><span class="case">Laiko dulkės</span><span class="tgs">${tgs()}</span><span class="chip me">${RN(roleAt(i))}</span><span class="chip alias">${S.alias}</span><span class="chip timer" id="tm">${mmss((S.end||Date.now())-S.start)}</span></div></div>
+<div class="wrap"><div class="tabs">${tabs}</div>${prev}
+<div class="brief"><h2>${i+1}. ${st.title}</h2><p class="lead">${st.brief()}</p>${S.swap&&i>0&&roleAt(i)!==roleAt(i-1)?`<div class="swapnote">Keičiatės! Šiame skyriuje tu – ${RN(roleAt(i))}.</div>`:''}<p class="mine">${roleAt(i)==='A'?st.ra:st.rb}</p><button class="btn ghost listen" data-say="brief">Klausyti</button></div>
+${roleAt(i)==='A'?binderView(id):roomView()}${act}${S.done&&st.final?endView():''}
+<details class="notes"><summary>Mano užrašai</summary><textarea id="notes" placeholder="Čia gali užsirašyti, ką pasakė partneris.">${S.notes.replace(/</g,'&lt;')}</textarea></details>
+<div class="foot">${S.confirm?`Tikrai pradėti iš naujo? Pažanga dings. <button class="btn" data-reset="yes">Taip</button><button class="btn ghost" data-reset="no">Ne</button>`:`<button class="btn ghost" data-reset="ask">Pradėti iš naujo</button><span>${ME().v} · ${S.alias} · ${MODES[S.mode].n}</span>`}</div></div>`};
+const endView=()=>{const hs=Math.max(0,Object.values(S.hints).reduce((a,b)=>a+b,0)-(S.bonus||0));
+return `<div class="solved end"><span class="tag">Byla išspręsta</span><h2>Ieva Lukšaitė</h2><p>Šarūnai ir Austėja, jūsų rangas:</p><div class="rank">${rank(hs)}</div>
+<div class="stats"><div>${mmss(S.end-S.start)}<small>jūsų laikas</small></div><div>${hs}<small>Kelio užuominos</small></div><div>${S.mist}<small>klaidingi kaltinimai</small></div></div>${EPI()}<button class="btn ghost listen" data-say="epi" style="color:var(--pink);border-color:#2b232055">Klausyti</button></div>
+<div class="cert"><h3>Pažyma Nr. 1</h3><p class="sub">Klaipėdos Vingio mikrorajono detektyvų agentūra</p>${CERT()}<div class="sig"><span>Detektyvai:<br>Šarūnas ir Austėja</span><span style="text-align:right">Liudininkas: Kelis<br><small style="font-weight:400">ir apie 2 000 jo plaukų</small><br>${paw}</span></div></div>`};
+
+/* ---------- 3D rooms ---------- */
+const wallBG=(id,c1,c2,pan)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="400" fill="url(#${id})"/>${Array.from({length:20},(_,i)=>`<line x1="${i*40+20}" y1="0" x2="${i*40+20}" y2="290" stroke="#fff" opacity=".035"/>`).join('')}${pan?`<rect y="290" width="800" height="110" fill="${pan}"/><rect y="286" width="800" height="6" fill="#00000055"/>${Array.from({length:8},(_,i)=>`<rect x="${i*100+12}" y="304" width="76" height="70" fill="none" stroke="#00000033" stroke-width="3"/>`).join('')}`:''}<rect y="388" width="800" height="12" fill="#00000066"/>`;
+const glowE=(x,y,rx,ry,o=.12)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#f7dfae" opacity="${o}"/>`;
+const winRain=(x,y,w,h,seed)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#1d2b3a"/>${Array.from({length:7},(_,i)=>`<circle cx="${x+20+i*w/7}" cy="${y+h-20-(i%3)*12}" r="2" fill="#f7dfae" opacity=".7"/>`).join('')}<g stroke="#bcaec4" opacity=".45">${rainLines(26,x+6,x+w-6,y+4,y+h-20,seed)}</g><path d="M${x} ${y}h${w}v${h}h${-w}zM${x+w/2} ${y}v${h}M${x} ${y+h/2}h${w}" fill="none" stroke="#120d15" stroke-width="10"/><rect x="${x-10}" y="${y+h}" width="${w+20}" height="12" fill="#4a2e24"/>`;
+const clockF=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ead7aa" stroke="#3a2620" stroke-width="5"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y-r*.6}" stroke="#2b2320" stroke-width="3"/><line x1="${x}" y1="${y}" x2="${x+r*.4}" y2="${y+r*.15}" stroke="#2b2320" stroke-width="3"/>`;
+const sv=b=>`<svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">${b}</svg>`;
+const W3={
+shop:{floor:'#2a1b17',ceil:'#1d141c',walls:[
+()=>sv(wallBG('s0','#2a1b26','#3a2632','#2a1a20')+`<line x1="400" y1="0" x2="400" y2="40" stroke="#120d15" stroke-width="3"/><path d="M370 62h60l-12 -24h-36z" fill="#2b2320"/>${glowE(400,150,260,130,.08)}<rect x="220" y="330" width="360" height="22" fill="#4a2e24"/><rect x="230" y="100" width="340" height="232" rx="6" fill="#6b3f22"/><rect x="244" y="114" width="312" height="204" fill="#f6e3b8" opacity=".12"/><rect x="244" y="212" width="312" height="8" fill="#6b3f22"/>${[290,357,424,491].map(x=>clockF(x,165,25)).join('')}${clockF(400,266,34)}<line x1="252" y1="120" x2="300" y2="200" stroke="#fff" opacity=".12" stroke-width="10"/><g transform="rotate(-8 640 372)"><rect x="600" y="366" width="80" height="11" rx="5" fill="#c9a23c"/><rect x="672" y="358" width="13" height="26" rx="3" fill="#a8812f"/></g><path d="M700 392l12 -30 12 30z" fill="#e8c33a"/><text x="712" y="386" font-size="14" font-weight="700" text-anchor="middle" fill="#2b2320">1</text>`),
+()=>sv(wallBG('s1','#2a1b26','#3a2632','#2a1a20')+`<rect x="250" y="148" width="300" height="10" fill="#6b3f22"/><rect x="250" y="248" width="300" height="10" fill="#6b3f22"/><circle cx="305" cy="110" r="34" fill="#2f5fb3"/><path d="M285 95q20 10 40 -4M280 118q25 -8 50 4" stroke="#3f8f4e" stroke-width="6" fill="none"/><rect x="300" y="144" width="10" height="6" fill="#c9a23c"/><path d="M420 146v-30l-12 -8 4 -6 16 10v34z" fill="#c9a23c"/><path d="M430 108q40 -40 80 -30l-6 40q-30 -10 -74 0z" fill="#c9a23c"/><rect x="400" y="130" width="60" height="18" fill="#4a2e24"/><g fill="#efe4cc"><ellipse cx="320" cy="232" rx="22" ry="12"/><circle cx="340" cy="218" r="10"/><rect x="304" y="236" width="6" height="12"/><rect x="326" y="236" width="6" height="12"/></g><path d="M470 248q-14 -40 10 -60q24 20 10 60z" fill="#7a4fa3"/><rect x="250" y="262" width="300" height="118" fill="#4a2e24"/><rect x="262" y="274" width="130" height="94" fill="none" stroke="#00000044" stroke-width="3"/><rect x="408" y="274" width="130" height="94" fill="none" stroke="#00000044" stroke-width="3"/>`),
+()=>sv(wallBG('s2','#2a1b26','#3a2632','#2a1a20')+`<rect x="320" y="62" width="160" height="330" fill="#3a2620"/><rect x="336" y="78" width="128" height="150" fill="#1d2b3a"/><g stroke="#bcaec4" opacity=".45">${rainLines(14,340,460,80,210,5)}</g><rect x="336" y="244" width="128" height="134" fill="#4a2e24"/><circle cx="452" cy="250" r="6" fill="#c9a23c"/><path d="M380 92h40l-6 -10h-28z" fill="#c9a23c"/><rect x="362" y="140" width="76" height="28" rx="3" fill="#efe4cc"/><text x="400" y="160" font-size="14" font-weight="700" text-anchor="middle" fill="#2b2320">UŽDARYTA</text><g transform="rotate(-14 400 200)"><defs><pattern id="pt2" width="36" height="26" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="18" height="26" fill="#1d4fa3"/><rect x="18" width="18" height="26" fill="#fff"/></pattern></defs><rect x="220" y="190" width="360" height="26" fill="url(#pt2)"/><rect x="234" y="193" width="92" height="20" fill="#fff"/><text x="280" y="207" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#1d4fa3">STOP POLICIJA</text><rect x="354" y="193" width="92" height="20" fill="#fff"/><text x="400" y="207" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#1d4fa3">STOP POLICIJA</text><rect x="474" y="193" width="92" height="20" fill="#fff"/><text x="520" y="207" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" font-weight="700" fill="#1d4fa3">STOP POLICIJA</text></g>`),
+()=>sv(wallBG('s3','#2a1b26','#3a2632','#2a1a20')+winRain(110,60,240,190,9)+`<rect x="440" y="236" width="320" height="152" fill="#4a2e24"/><rect x="430" y="228" width="340" height="14" fill="#6b3f22"/><rect x="540" y="176" width="100" height="54" rx="4" fill="#2b2320"/><rect x="556" y="186" width="68" height="16" fill="#9fd3a6" opacity=".6"/><rect x="700" y="196" width="26" height="32" rx="4" fill="#8a5530"/><path d="M713 196q-20 -30 0 -50q20 20 0 50z" fill="#3f8f4e"/>`)]},
+office:{floor:'#231915',rug:'#5a2430',ceil:'#1a1420',walls:[
+()=>sv(wallBG('o0','#241c2a','#33283a','#251b22')+`<rect x="330" y="40" width="140" height="130" fill="#c9a23c"/><rect x="342" y="52" width="116" height="106" fill="#2b2320"/><circle cx="400" cy="92" r="18" fill="#e8c9a0"/><path d="M372 158q28 -44 56 0z" fill="#4a2e24"/><path d="M424 120l22 -10 -4 24z" fill="#e8c33a"/><circle cx="434" cy="120" r="2.5" fill="#c8352d"/>${glowE(560,240,140,60,.1)}<rect x="200" y="250" width="400" height="16" fill="#6b3f22"/><rect x="220" y="266" width="360" height="120" fill="#4a2e24"/><line x1="400" y1="270" x2="400" y2="384" stroke="#00000044" stroke-width="3"/><rect x="300" y="228" width="70" height="24" rx="2" fill="#a3261f"/><rect x="300" y="228" width="70" height="5" fill="#7a1c17"/><rect x="462" y="232" width="66" height="20" rx="6" fill="#1b1b1b"/><path d="M458 228q37 -22 74 0" stroke="#1b1b1b" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M570 250v-46l20 -12" stroke="#c9a23c" stroke-width="5" fill="none"/><path d="M582 178l28 -8 4 22z" fill="#c9a23c"/>`),
+()=>sv(wallBG('o1','#241c2a','#33283a','#251b22')+`<rect x="250" y="25" width="300" height="212" fill="#4a2e24"/><rect x="262" y="37" width="276" height="188" fill="#2b1c17"/>${[37,100,163].map((y,r)=>Array.from({length:14},(_,i)=>`<rect x="${266+i*19}" y="${y+8+(i%3)*5}" width="16" height="${50-(i%3)*5}" fill="${['#3f8f4e','#c8352d','#7a4fa3','#2f5fb3','#e07a28','#e8c33a','#8a5530'][(i+r*2)%7]}"/>`).join('')+`<rect x="262" y="${y+58}" width="276" height="6" fill="#4a2e24"/>`).join('')}<rect x="325" y="248" width="150" height="138" rx="8" fill="#5a606a"/><rect x="337" y="260" width="126" height="114" fill="none" stroke="#3b4048" stroke-width="4"/><circle cx="400" cy="316" r="30" fill="#8a919c" stroke="#2a2d33" stroke-width="6"/><rect x="448" y="304" width="10" height="26" fill="#2a2d33"/>`),
+()=>sv(wallBG('o2','#241c2a','#33283a','#251b22')+`<rect x="110" y="70" width="140" height="318" fill="#3a2620"/><rect x="124" y="84" width="112" height="140" fill="#4a2e24"/><rect x="124" y="238" width="112" height="140" fill="#4a2e24"/><circle cx="226" cy="236" r="6" fill="#c9a23c"/><line x1="400" y1="388" x2="400" y2="232" stroke="#c9a23c" stroke-width="7"/><ellipse cx="400" cy="390" rx="46" ry="10" fill="#c9a23c"/><path d="M340 232v-80a60 60 0 0 1 120 0v80z" fill="#120d1555" stroke="#c9a23c" stroke-width="4"/>${[352,368,384,400,416,432,448].map(x=>`<line x1="${x}" y1="${x===400?92:104}" x2="${x}" y2="232" stroke="#c9a23c" stroke-width="2"/>`).join('')}<ellipse cx="400" cy="190" rx="18" ry="26" fill="#3f8f4e"/><circle cx="400" cy="158" r="14" fill="#c8352d"/><path d="M412 156l14 5 -14 8z" fill="#e8c33a"/><circle cx="405" cy="154" r="3" fill="#120d15"/><line x1="370" y1="214" x2="430" y2="214" stroke="#8a5530" stroke-width="5"/>`),
+()=>sv(wallBG('o3','#241c2a','#33283a','#251b22')+winRain(120,60,220,180,13)+`<path d="M480 380v-120q0 -50 50 -50h100q50 0 50 50v120z" fill="#5a2430"/><rect x="460" y="290" width="40" height="96" rx="12" fill="#6e2c3a"/><rect x="660" y="290" width="40" height="96" rx="12" fill="#6e2c3a"/><rect x="496" y="300" width="168" height="40" rx="10" fill="#6e2c3a"/><ellipse cx="560" cy="300" rx="30" ry="8" fill="#b07a45" opacity=".6"/><g transform="translate(716 322)"><path d="M4 0h26l-4 28q-9 9 -18 0z" fill="#e8a33a" stroke="#efe4cc" stroke-width="2"/><rect x="16" y="30" width="3" height="24" fill="#efe4cc"/><rect x="7" y="54" width="21" height="4" fill="#efe4cc"/></g>`)]},
+work:{floor:'#2a2420',ceil:'#1c1820',walls:[
+()=>sv(wallBG('w0','#231f29','#2e2834','#221d20')+`<rect x="80" y="122" width="640" height="10" fill="#6b3f22"/>${[110,190,270,350,430,510,590,670].map((x,i)=>`<rect x="${x}" y="${72+(i%2)*10}" width="44" height="${50-(i%2)*10}" rx="6" fill="#9fb6c8" opacity=".35"/><rect x="${x}" y="${68+(i%2)*10}" width="44" height="8" fill="#8a919c"/>`).join('')}${glowE(420,260,220,50,.12)}<rect x="80" y="262" width="640" height="16" fill="#6b3f22"/><rect x="96" y="278" width="18" height="110" fill="#4a2e24"/><rect x="686" y="278" width="18" height="110" fill="#4a2e24"/><circle cx="180" cy="244" r="18" fill="none" stroke="#c9a23c" stroke-width="6" stroke-dasharray="6 4"/><circle cx="226" cy="252" r="10" fill="none" stroke="#c9a23c" stroke-width="4" stroke-dasharray="4 3"/>${clockF(360,236,26)}<circle cx="470" cy="244" r="16" fill="#9fb6c8" opacity=".5" stroke="#8a919c" stroke-width="5"/><line x1="482" y1="256" x2="510" y2="262" stroke="#8a919c" stroke-width="6"/><rect x="590" y="222" width="34" height="40" rx="4" fill="#efe4cc"/><path d="M624 230a12 12 0 0 1 0 24" stroke="#efe4cc" stroke-width="6" fill="none"/><rect x="540" y="236" width="30" height="26" rx="3" fill="#e07a28" opacity=".8"/><path d="M650 262l-18 -80 -70 -16" stroke="#8a919c" stroke-width="6" fill="none"/><path d="M556 154l-26 22 36 14z" fill="#8a919c"/>`),
+()=>sv(wallBG('w1','#231f29','#2e2834','#221d20')+`<circle cx="400" cy="140" r="92" fill="#6b3f22"/><circle cx="400" cy="140" r="78" fill="#ead7aa"/>${Array.from({length:12},(_,i)=>`<line x1="400" y1="68" x2="400" y2="${i%3?78:84}" stroke="#2b2320" stroke-width="${i%3?3:5}" transform="rotate(${i*30} 400 140)"/>`).join('')}<line x1="400" y1="140" x2="400" y2="92" stroke="#2b2320" stroke-width="6" stroke-linecap="round"/><line x1="400" y1="140" x2="446" y2="160" stroke="#2b2320" stroke-width="4" stroke-linecap="round"/><circle cx="400" cy="140" r="6" fill="#2b2320"/><rect x="380" y="232" width="40" height="110" fill="#4a2e24"/><line x1="400" y1="236" x2="400" y2="320" stroke="#c9a23c" stroke-width="3"/><circle cx="400" cy="326" r="12" fill="#c9a23c"/>`),
+()=>sv(wallBG('w2','#231f29','#2e2834','#221d20')+`<rect x="220" y="60" width="360" height="220" fill="#8a5530"/>${Array.from({length:8},(_,r)=>Array.from({length:16},(_,c)=>`<circle cx="${236+c*22}" cy="${76+r*26}" r="2.5" fill="#4a2e24"/>`).join('')).join('')}<rect x="250" y="96" width="60" height="16" rx="3" fill="#2a2d33"/><rect x="296" y="86" width="18" height="36" rx="3" fill="#5a606a"/><rect x="350" y="90" width="8" height="90" fill="#c9a23c"/><rect x="346" y="176" width="16" height="40" rx="4" fill="#c8352d"/><path d="M420 90l20 60m20 -60l-20 60" stroke="#5a606a" stroke-width="8"/><rect x="500" y="90" width="8" height="70" fill="none" stroke="#efe4cc" stroke-width="2" stroke-dasharray="5 4"/><text x="504" y="182" font-size="11" text-anchor="middle" fill="#efe4cc">?</text>`),
+()=>sv(wallBG('w3','#231f29','#2e2834','#221d20')+`<rect x="300" y="40" width="200" height="348" fill="#3a2620"/><rect x="318" y="58" width="164" height="146" fill="#4a2e24"/><rect x="318" y="220" width="164" height="150" fill="#4a2e24"/><circle cx="470" cy="212" r="8" fill="#c9a23c"/><rect x="520" y="186" width="32" height="56" rx="5" fill="#1b1b1b"/>${[0,1,2].map(r=>[0,1].map(c=>`<rect x="${526+c*12}" y="${202+r*12}" width="8" height="8" fill="#3b4048"/>`).join('')).join('')}<circle cx="536" cy="194" r="4" fill="#9fd3a6"/>${glowE(536,194,30,30,.25)}`)]},
+yard:{floor:'#1f1820',ceil:'#0f0c14',sky:1,walls:[
+()=>sv(`<rect width="800" height="400" fill="#2a1f2c"/>${[[300,70],[420,70],[540,70],[660,70],[300,190],[420,190],[540,190],[660,190],[60,70],[60,190],[180,190]].map(([x,y])=>`<rect x="${x}" y="${y}" width="90" height="90" fill="#1a141d"/>`).join('')}<rect x="130" y="70" width="120" height="90" fill="#f7dfae"/><circle cx="190" cy="108" r="16" fill="#3a2620"/>${[[176,94,'#c8352d'],[190,90,'#3f8f4e'],[204,94,'#2f5fb3']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`).join('')}<path d="M160 160q30 -40 60 0z" fill="#3a2620"/><rect y="330" width="800" height="70" fill="#1f1820"/><rect x="470" y="330" width="200" height="12" fill="#6b3f22"/><rect x="484" y="342" width="12" height="46" fill="#4a2e24"/><rect x="644" y="342" width="12" height="46" fill="#4a2e24"/><rect x="520" y="300" width="90" height="32" fill="#c9b27c" transform="rotate(-5 565 316)"/><rect x="526" y="298" width="30" height="10" fill="#d93a2f" transform="rotate(-5 565 316)"/>`),
+()=>sv(`<rect width="800" height="400" fill="#3a2a2e"/>${Array.from({length:16},(_,r)=>Array.from({length:14},(_,c)=>`<rect x="${c*60-(r%2)*30}" y="${r*25}" width="58" height="23" fill="#4a3236"/>`).join('')).join('')}<path d="M400 290C330 240 280 200 280 150a60 60 0 0 1 120 -18a60 60 0 0 1 120 18c0 50 -50 90 -120 140z" fill="none" stroke="#d93a2f" stroke-width="12" stroke-linejoin="round"/><text x="400" y="190" font-family="Oswald,sans-serif" font-size="46" font-weight="700" text-anchor="middle" fill="#efe4cc">Š + A</text><path d="M470 120l30 -20" stroke="#d93a2f" stroke-width="6" stroke-linecap="round"/>`),
+()=>sv(`<rect width="800" height="240" fill="#17111a"/>${[[40,150,120],[180,120,100],[300,160,140],[460,110,90],[570,140,130],[700,130,100]].map(([x,h,w])=>`<rect x="${x}" y="${240-h}" width="${w}" height="${h}" fill="#221a26"/>`).join('')}<rect y="240" width="800" height="160" fill="#1f1820"/>${[70,380,560,740].map(x=>`<line x1="${x}" y1="250" x2="${x}" y2="392" stroke="#efe4cc" opacity=".4" stroke-width="5"/>`).join('')}<rect x="90" y="292" width="270" height="56" rx="12" fill="#6d7f8f"/><path d="M120 292l30 -40h170q20 0 26 20l8 20z" fill="#6d7f8f"/><path d="M156 288l24 -30h56v30z" fill="#9fb6c8" opacity=".6"/><rect x="248" y="258" width="76" height="30" fill="#9fb6c8" opacity=".6"/><circle cx="140" cy="350" r="22" fill="#120d15"/><circle cx="310" cy="350" r="22" fill="#120d15"/><rect x="190" y="316" width="76" height="18" fill="#efe4cc"/><text x="228" y="330" font-size="13" font-weight="700" text-anchor="middle" fill="#2b2320">VOLVO V50</text><g transform="rotate(-6 575 320)"><rect x="430" y="300" width="290" height="50" rx="16" fill="#1f3f7a"/><path d="M490 300l40 -40h110l44 40z" fill="#1f3f7a"/><path d="M504 298l26 -28h46v28z" fill="#9fb6c8" opacity=".6"/><path d="M590 270h46l30 28h-76z" fill="#9fb6c8" opacity=".6"/><circle cx="490" cy="352" r="22" fill="#120d15"/><circle cx="660" cy="352" r="22" fill="#120d15"/><rect x="545" y="318" width="60" height="18" fill="#efe4cc"/><text x="575" y="332" font-size="13" font-weight="700" text-anchor="middle" fill="#2b2320">BMW</text></g><g class="smoke" fill="#e9e6ee"><circle cx="418" cy="336" r="14" opacity="0.55"/><circle cx="396" cy="322" r="20" opacity="0.45"/><circle cx="366" cy="300" r="28" opacity="0.35"/><circle cx="332" cy="272" r="36" opacity="0.25"/><circle cx="300" cy="236" r="44" opacity="0.16"/></g>`),
+()=>sv(`<rect width="800" height="400" fill="#2a1f2c"/><rect x="270" y="40" width="260" height="360" fill="#120d15"/><ellipse cx="400" cy="210" rx="60" ry="80" fill="#f7dfae" opacity=".12"/><rect x="392" y="140" width="16" height="150" fill="#221a26"/><circle cx="400" cy="138" r="14" fill="#f7dfae" opacity=".8"/><path d="M270 400V150a130 130 0 0 1 260 0v250" fill="none" stroke="#4a3a44" stroke-width="22"/>${[300,330,360,390,420,450,480,510].map(x=>`<line x1="${x}" y1="${Math.abs(x-400)>100?120:60}" x2="${x}" y2="390" stroke="#4a3a44" stroke-width="5"/>`).join('')}<g stroke="#bcaec4" opacity=".35">${rainLines(30,280,520,40,380,21)}</g>`)]}};
+const EV3={shelf:[1,250,25,300,212],diaryLock:[0,290,215,90,42],diaryCipher:[0,290,215,90,42],vitrina:[0,226,96,348,240],phone:[0,450,212,90,42],doorlog:[3,296,36,270,356],danute:[0,120,60,140,112],police:[0,470,286,200,62]};
+const flM=(room,label)=>()=>FL.find(f=>f.room===room&&f.label===label).msg();
+const FL3=[
+{room:'shop',label:'Žvakidė',w:[0,590,350,140,46],msg:flM('shop','Žvakidė')},
+{room:'shop',label:'Antikvariatas',w:[1,246,60,308,325],msg:()=>'Gaublys, gramofonas ir porcelianinis šuo, labai panašus į Kelį. Kelis su juo nesikalba – principo reikalas.'},
+{room:'shop',label:'Durys',w:[2,320,62,160,330],msg:()=>'Priekinės durys su lentele „Uždaryta“. Žurnalo jos neturi. Lauke budi patrulis Jonas: „'+pickR(PATROL)+'“'},
+{room:'shop',label:'Langas',w:[3,100,52,260,210],msg:flM('shop','Langas')},
+{room:'shop',label:'Kasa',w:[3,530,170,120,64],msg:flM('shop','Kasa')},
+{room:'office',label:'Portretas',w:[0,326,36,148,138],msg:()=>'Antano portretas su picos gabalu rankoje. Dailininkas, matyt, gerai jį pažinojo.'},
+{room:'office',label:'Seifas',w:[1,322,246,156,142],msg:flM('office','Seifas')},
+{room:'office',label:'Dienoraštis',grp:'diary',w:[0,290,215,90,42],msg:flM('office','Dienoraštis')},
+{room:'office',label:'Papūga',w:[2,330,88,140,302],msg:flM('office','Papūga')},
+{room:'office',label:'Langas',w:[3,110,52,240,200],msg:()=>'Lietus. Kažkur toli mirksi Klaipėdos švyturys. Romantiška, jei ne lavonas kitame kambaryje.'},
+{room:'office',label:'Fotelis',w:[3,456,200,250,190],msg:()=>'Antano fotelis. Dar šiltas? Ne, čia ką tik gulėjo Kelis. Dabar fotelis – pusiau Kelio plaukai. Kriminalistai jį aplenkia ratu.'},
+{room:'work',label:'Darbo stalas',w:[0,80,180,640,110],msg:flM('work','Darbo stalas')},
+{room:'work',label:'Lentynos',w:[0,90,56,620,80],msg:flM('work','Lentynos')},
+{room:'work',label:'Sieninis laikrodis',w:[1,300,40,200,310],msg:()=>'Didelis sieninis laikrodis. Rodo teisingą laiką – vienintelis šioje byloje.'},
+{room:'work',label:'Įrankių lenta',w:[2,216,56,368,230],msg:()=>'Kiekvienas įrankis turi savo vietą. Trūksta tik mažo šepetėlio. Ne, rado – Kelio burnoje.'},
+{room:'yard',label:'Grafitis',w:[1,270,90,260,210],msg:()=>'Ant sienos kažkas nupiešė širdį: „Š + A“. Įtartina. Labai įtartina. Agentūra šios bylos netirs – viskas aišku.'},
+{room:'yard',label:'Automobiliai',w:[2,80,240,650,150],msg:flM('yard','Automobiliai')},
+{room:'yard',label:'Vartai',w:[3,266,36,268,356],msg:flM('yard','Vartai')}];
+const YAW={};let yaw=0,ytar=0,yRaf=0,camEl=null,dragMoved=false,P3=360;
+const setCam=()=>{if(!camEl)return;camEl.style.transform=`translateZ(${P3}px) rotateY(${yaw}deg)`;camEl.style.setProperty('--yaw',yaw)};
+const animYaw=()=>{cancelAnimationFrame(yRaf);const st=()=>{yaw+=(ytar-yaw)*(RM?1:.16);if(Math.abs(ytar-yaw)<.05)yaw=ytar;setCam();YAW[S.room]=yaw;if(yaw!==ytar)yRaf=requestAnimationFrame(st)};st()};
+const faceWall=wi=>{const base=-90*wi,k=Math.round((ytar-base)/360);ytar=base+360*k;animYaw()};
+const room3Items=room=>{const ev=EV.filter(e=>e.room===room&&avail(e)&&EV3[e.id]);const hasDiary=ev.some(e=>e.grp==='diary');const diary=ev.filter(e=>e.grp==='diary').pop();const list=ev.filter(e=>e.grp!=='diary');if(diary)list.push(diary);return {list,fl:FL3.filter(f=>f.room===room&&!(f.grp==='diary'&&hasDiary))}};
+const hs3=(w,attr,label,cls='')=>`<button class="hs ${cls}" ${attr} style="left:${w[1]/8}%;top:${w[2]/4}%;width:${w[3]/8}%;height:${w[4]/4}%" aria-label="${label}"><span>${label}</span></button>`;
+const dogSprite=()=>`<svg viewBox="0 0 72 54" aria-hidden="true"><g transform="translate(2 2)"><path class="tail" d="M12 28q-10 -6 -7 -17" stroke="#b07a45" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="21" ry="12" fill="#b07a45"/><rect x="14" y="36" width="6" height="13" rx="2" fill="#8a5a32"/><rect x="38" y="36" width="6" height="13" rx="2" fill="#8a5a32"/><circle cx="51" cy="17" r="11" fill="#b07a45"/><path d="M46 9l3 -9 6 9z" fill="#7a4f2a"/><rect x="44" y="24" width="12" height="4" rx="2" fill="#d93a2f"/><circle cx="55" cy="15" r="1.9" fill="#120d15"/><ellipse cx="61" cy="20" rx="2.6" ry="2" fill="#120d15"/></g></svg>`;
+const room3View=()=>{const room=S.room,R=W3[room],{list,fl}=room3Items(room);
+const walls=R.walls.map((f,i)=>{const hs=fl.filter(x=>x.w[0]===i).map(x=>hs3(x.w,`data-fl3="${FL3.indexOf(x)}"`,x.label)).join('')+list.filter(e=>EV3[e.id][0]===i).map(e=>hs3(EV3[e.id],`data-ev="${e.id}"`,e.label,isNew(e)?'new':'')).join('');return `<div class="w3" style="transform:rotateY(${i*90}deg) translateZ(-400px)">${f()}${hs}${room==='office'&&i===3?hs3([3,704,310,60,80],'data-mim="1"','Paslaptis','secret'):''}</div>`}).join('');
+const floor=`<div class="f3" style="background:${R.floor};transform:rotateX(90deg) translateZ(-200px)">${R.rug?`<i style="background:${R.rug}"></i>`:''}</div>`;
+const ceil=`<div class="f3 c3" style="background:${R.ceil};transform:rotateX(-90deg) translateZ(-200px)">${R.sky?'<b></b>':''}</div>`;
+return `<div class="r3" id="r3"><div class="cam" id="cam">${walls}${floor}${ceil}<button class="kelis3" data-dog="1" aria-label="Kelis">${dogSprite()}</button></div><div class="vig"></div></div>
+<div class="r3nav"><button class="btn ghost" id="tl" aria-label="Pasisukti kairėn">Kairėn</button><button class="btn paper" id="find">Kur naujas įkaltis?</button><button class="btn ghost" id="tr" aria-label="Pasisukti dešinėn">Dešinėn</button></div>`};
+const bind3=()=>{const r3=$('r3');if(!r3)return;camEl=$('cam');P3=Math.round(Math.min(r3.clientHeight*.82,r3.clientWidth*.95));r3.style.perspective=P3+'px';
+const {list}=room3Items(S.room),nw=list.find(isNew);
+if(YAW[S.room]===undefined){yaw=ytar=nw?-90*EV3[nw.id][0]:0;YAW[S.room]=yaw}else{yaw=ytar=YAW[S.room]}setCam();
+let x0=null,y00=0;
+r3.onpointerdown=e=>{x0=e.clientX;y00=yaw;dragMoved=false};
+const mv=e=>{if(x0===null)return;const dx=e.clientX-x0;if(Math.abs(dx)>6)dragMoved=true;if(dragMoved){ytar=yaw=y00-dx*90/(r3.clientWidth*.85);setCam();YAW[S.room]=yaw}};
+const up=()=>{if(x0===null)return;x0=null;if(dragMoved){ytar=Math.round(yaw/15)*15;animYaw();setTimeout(()=>{dragMoved=false},50);try{localStorage.setItem('laikoDulkes.dragged','1')}catch(e){}}};
+window.onpointermove=mv;window.onpointerup=up;window.onpointercancel=up;
+$('tl').onclick=()=>{ytar-=90;animYaw();click(.15,900)};$('tr').onclick=()=>{ytar+=90;animYaw();click(.15,900)};
+$('find').onclick=()=>{const n=room3Items(S.room).list.find(isNew);if(n){faceWall(EV3[n.id][0]);SFX.woof();toast('Kelis rodo nosimi: štai ten!')}else{const other=ROOMS.find(([k])=>room3Items(k).list.some(isNew));toast(other?'Šiame kambaryje naujų įkalčių nėra. Kelis tempia į: '+other[1]+'.':'Naujų įkalčių nebeliko. Kalbėkitės ir spręskite!')}};
+let seen=null;try{seen=localStorage.getItem('laikoDulkes.dragged')}catch(e){}if(!seen)toast('Tempk pirštu ar pele į šonus, kad apsidairytum po kambarį.')};
+
+const render=()=>{app.innerHTML=S.role?play():home();bind();flipCls=''};
+const bind=()=>{
+app.querySelectorAll('.tgs').forEach(bindTg);
+app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{H[b.dataset.h]=b.dataset.v;SFX.paper();const y=scrollY;render();scrollTo(0,y)});
+const go=$('go');if(go)go.onclick=()=>{soundOn();S=fresh();S.me=H.me;S.mode=H.mode;S.role=H.role;S.alias=pickR(ALIAS[S.me]);S.v3=H.view!=='2d';S.swap=H.swap!=='no';S.room=ST[L()[0]].room;S.start=Date.now();save();render();scrollTo(0,0);showCine('intro')};
+app.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const k=b.dataset.ck;soundOn();
+if(k==='snd'){SFX.ok();toast(SET.sound?'Jei girdi lietų ir skambutį – garsas veikia. Jei ne, patikrink, ar telefonas ne begarsis.':'Garsas išjungtas. Įjunk jungikliu apačioje.')}
+else if(k==='voice')listen('Labas, detektyve. Balsas veikia.');else if(k==='anim')showCine('test');else lightsOut(5000)});
+app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>listen(b.dataset.say==='epi'?plain(EPI()):plain(ST[L()[S.view]].brief())));
+app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.view=+b.dataset.tab;save();render()});
+app.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{S.room=b.dataset.room;save();click(.2,900);click(.2,900,.25);render()});
+app.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{if(dragMoved)return;const e=EV.find(x=>x.id===b.dataset.ev);if(!S.found.includes(e.id)){S.found.push(e.id);save();render()}openSheet(e.html())});
+app.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{toast(FL[+b.dataset.fl].msg());click(.15,2000)});
+app.querySelectorAll('[data-fl3]').forEach(b=>b.onclick=()=>{if(dragMoved)return;toast(FL3[+b.dataset.fl3].msg());click(.15,2000)});
+app.querySelectorAll('[data-mim]').forEach(b=>b.onclick=()=>{if(dragMoved)return;const id=L()[S.view];SFX.love();
+if(S.mimosa){toast('Taurė jau rasta. Ji laukia tosto po bylos.');return}
+S.mimosa=true;if(!S.done&&ST[id].hints&&(S.hints[id]||0)<2){S.hints[id]=(S.hints[id]||0)+1;S.bonus=(S.bonus||0)+1}save();render();
+openSheet(P('Slapta radinys','<h3>Paslėpta mimoza!</h3><p>'+(S.me==='A'?'Austėja, radai savo mimozą. Antanas turėjo gerą skonį, o tu – dar geresnį.':'Šarūnai, radai Austėjos mimozą. Po bylos atnešk jai tikrą – tai bus geriausias tavo įkaltis.')+'</p><p>Atlygis: viena nemokama Kelio užuomina šiam skyriui. Į rezultatą ji neįskaičiuojama.</p><p class="small">Pasakyk partneriui, ką radai. Arba nesakyk ir pasidžiauk tyliai.</p>'))});
+app.querySelectorAll('[data-v3]').forEach(b=>b.onclick=()=>{S.v3=!S.v3;save();click(.2,900);render()});
+window.onpointermove=null;window.onpointerup=null;window.onpointercancel=null;camEl=null;bind3();
+app.querySelectorAll('[data-dog]').forEach(b=>b.onclick=()=>{if(dragMoved)return;toast(pickR(DOGL()));SFX.woof()});
+app.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>flip(+b.dataset.pg));
+const pgEl=$('page');if(pgEl){let x0=null;pgEl.onpointerdown=e=>{x0=e.clientX};pgEl.onpointerup=e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>60)flip(dx<0?1:-1)}}
+app.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{const i=b.dataset.hint;S.hints[i]=Math.min(3,(S.hints[i]||0)+1);save();SFX.woof();render()});
+app.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const v=b.dataset.reset;if(v==='ask')S.confirm=true;else if(v==='no')S.confirm=false;else{S=fresh();H.me=H.mode=H.role=null}save();render();if(v==='yes')scrollTo(0,0)});
+const nt=$('notes');if(nt)nt.oninput=()=>{S.notes=nt.value;save()};
+const f=$('f');
+if(f)f.onsubmit=e=>{e.preventDefault();const v=norm($('ans').value),m=$('msg');if(!v){m.className='msg bad';m.textContent='Įveskite atsakymą.';return}
+const id=L()[S.view];if(ST[id].ok(v)){S.stage=S.view+1;S.view=S.stage;const nx=L()[S.stage];if(nx)S.room=ST[nx].room;save();render();scrollTo(0,0);showCine({safe:'safe',lock:'lock',cipher:'cipher',vit:'clock'}[id])}
+else{SFX.bad();shake(f);m.className='msg bad';m.textContent=pickR(WRONG())}};
+app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{const s=SUS.find(x=>x.k===b.dataset.acc),m=$('msg');
+if(s.k==='I'){S.done=true;S.end=Date.now();save();render();showCine('solved')}
+else{S.mist++;save();SFX.bad();shake(b.closest('.solve'));m.className='msg bad';m.textContent='Ne. '+s.no}});
+};
+const flip=d=>{const pages=ST[L()[S.view]].A();const n=pg+d;if(n<0||n>=pages.length)return;pg=n;flipCls=d>0?'fn':'fp';SFX.paper();render()};
+let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const r3=$('r3');if(r3){P3=Math.round(Math.min(r3.clientHeight*.82,r3.clientWidth*.95));r3.style.perspective=P3+'px';setCam()}},150)});
+let stageT=Date.now(),lastStage=-1,qT=0;const fired={};
+setInterval(()=>{const t=$('tm');if(t&&S.start&&!S.end)t.textContent=mmss(Date.now()-S.start);
+if(!S.role||S.done)return;if(S.stage!==lastStage){lastStage=S.stage;stageT=Date.now()}
+if(live())click(.05,5200);if(cineEl.className==='open'||sheetEl.className==='open')return;
+if(Date.now()-stageT>240000&&!fired[S.stage]&&S.stage<L().length-1){fired[S.stage]=1;lightsOut()}
+qT++;if(qT%140===0)parrot();if(qT%140===70)patrol()},1000);
+const start=()=>render();
+try{window.claude?.hot?.ready?window.claude.hot.ready(start):start()}catch(e){start()}
+}
+</script>
+</body>
+</html>
